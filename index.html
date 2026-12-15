@@ -856,6 +856,46 @@ body.tagmode .bk .tag {
   cursor: grabbing;
 }
 
+#glossBtn {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  color: var(--ink);
+  transition: background 0.16s, color 0.16s, border-color 0.16s, opacity 0.16s;
+}
+
+#glossBtn.on {
+  background: rgba(255, 248, 224, 0.94);
+  border-color: #e6c670;
+  color: #5a4308;
+}
+
+#glossBtn:not(.on) {
+  color: var(--muted);
+  opacity: 0.88;
+}
+
+#glossBtn.hide {
+  display: none;
+}
+
+#nameCard.show ~ #glossBtn {
+  top: auto;
+  bottom: 10px;
+}
+
 #knife {
   position: fixed;
   left: 0;
@@ -953,7 +993,8 @@ body.tagmode .bk .tag {
   padding: 12px 6px;
 }
 
-#autoMixBtn.hide {
+#autoMixBtn.hide,
+#editBtn.hide {
   display: none;
 }
 
@@ -2117,6 +2158,8 @@ body.tagmode .bk .tag {
           <button type="button" id="ncFav">♡</button>
         </div>
 
+        <button type="button" class="pill" id="glossBtn" aria-pressed="true"></button>
+
         <div id="coach">
           <div class="swirl"></div>
           <span id="coachTxt"></span>
@@ -2130,6 +2173,7 @@ body.tagmode .bk .tag {
       <button type="button" class="btn ghost" id="matchRetry" hidden></button>
       <button type="button" class="btn main" id="matchAction" hidden></button>
       <button type="button" class="btn main" id="autoMixBtn"></button>
+      <button type="button" class="btn ghost hide" id="editBtn"></button>
       <button type="button" class="btn main" id="washBtn"></button>
     </div>
   </div>
@@ -2585,7 +2629,43 @@ body.tagmode .bk .tag {
     swatchBookLimit: 2e3,
     // Max saved colors in localStorage (colors in palettes are protected)
     pageSize: 60,
-    autoMix: true
+    autoMix: true,
+    mixGlossToggle: true,
+    editAfterDone: true
+  };
+  const EDIT_LABELS = {
+    en: "Edit",
+    ja: "手直し",
+    zh: "修改",
+    zht: "修改",
+    ko: "수정",
+    es: "Editar",
+    pt: "Editar",
+    fr: "Modifier",
+    de: "Anpassen",
+    it: "Modifica",
+    ru: "Изменить",
+    id: "Ubah",
+    vi: "Sửa lại",
+    th: "แก้ไข",
+    tr: "Düzenle"
+  };
+  const GLOSS_LABELS = {
+    en: { on: "✨ Gloss", off: "○ Flat", titleOn: "Turn off mixing gloss & shadow", titleOff: "Turn on mixing gloss & shadow" },
+    ja: { on: "✨ ツヤ", off: "○ ツヤなし", titleOn: "混ぜ面のツヤ・影をオフ", titleOff: "混ぜ面のツヤ・影をオン" },
+    zh: { on: "✨ 光泽", off: "○ 哑光", titleOn: "关闭调色区光泽与阴影", titleOff: "开启调色区光泽与阴影" },
+    zht: { on: "✨ 光澤", off: "○ 霧面", titleOn: "關閉調色區光澤與陰影", titleOff: "開啟調色區光澤與陰影" },
+    ko: { on: "✨ 광택", off: "○ 무광", titleOn: "혼색 영역 광택·그림자 끄기", titleOff: "혼색 영역 광택·그림자 켜기" },
+    es: { on: "✨ Brillo", off: "○ Mate", titleOn: "Desactivar brillo y sombra", titleOff: "Activar brillo y sombra" },
+    pt: { on: "✨ Brilho", off: "○ Fosco", titleOn: "Desativar brilho e sombra", titleOff: "Ativar brilho e sombra" },
+    fr: { on: "✨ Brillant", off: "○ Mat", titleOn: "Désactiver reflet et ombre", titleOff: "Activer reflet et ombre" },
+    de: { on: "✨ Glanz", off: "○ Matt", titleOn: "Glanz & Schatten aus", titleOff: "Glanz & Schatten an" },
+    it: { on: "✨ Lucido", off: "○ Opaco", titleOn: "Disattiva lucido e ombra", titleOff: "Attiva lucido e ombra" },
+    ru: { on: "✨ Блеск", off: "○ Матовый", titleOn: "Выключить блеск и тень", titleOff: "Включить блеск и тень" },
+    id: { on: "✨ Kilap", off: "○ Matte", titleOn: "Matikan kilap & bayangan", titleOff: "Nyalakan kilap & bayangan" },
+    vi: { on: "✨ Bóng", off: "○ Tắt bóng", titleOn: "Tắt bóng phần trộn màu", titleOff: "Bật bóng phần trộn màu" },
+    th: { on: "✨ เงา", off: "○ ด้าน", titleOn: "ปิดเงาและแสงสะท้อน", titleOff: "เปิดเงาและแสงสะท้อน" },
+    tr: { on: "✨ Parlak", off: "○ Mat", titleOn: "Parlaklık ve gölgeyi kapat", titleOff: "Parlaklık ve gölgeyi aç" }
   };
   const AUTO_MIX_LABELS = {
     en: "Auto mix",
@@ -7473,7 +7553,16 @@ body.tagmode .bk .tag {
       cs: 1,
       S: 300,
       DPR: 1,
+      gloss: true,
       settleFx: null,
+      setGloss(on) {
+        const next = !!on;
+        if (renderer2.gloss === next) return;
+        renderer2.gloss = next;
+        renderer2.cancelSettle();
+        field2.paperFill = true;
+        field2.markFull();
+      },
       cancelSettle() {
         if (renderer2.settleFx) {
           renderer2.settleFx = null;
@@ -7584,6 +7673,7 @@ body.tagmode .bk .tag {
         const K = 1.35 * SC;
         const so = 1.5 * SC;
         const PAPER = CONFIG.paperRGB;
+        const gloss = renderer2.gloss !== false;
         let filledAll = false;
         if (field2.paperFill) {
           field2.paperFill = false;
@@ -7621,32 +7711,34 @@ body.tagmode .bk .tag {
         DR[2] = DR[3] = -1e9;
         if (rx1 >= rx0 && ry1 >= ry0) {
           const clamp = (v, m, lo, hi) => Math.max(lo, Math.min(hi, v + m));
-          const a4 = clamp(rx0, -4, 0, N - 1);
-          const b4 = clamp(rx1, 4, 0, N - 1);
-          const c4 = clamp(ry0, -4, 0, NY - 1);
-          const d4 = clamp(ry1, 4, 0, NY - 1);
-          for (let y = c4; y <= d4; y++) {
-            for (let x = a4; x <= b4; x++) {
-              const i = y * N + x;
-              const a = FA[i];
-              const ha = a < 1 ? a * (2 - a) : 1 + (a - 1) * 0.45;
-              HT[i] = ha + 0.34 * FH[i] * (a > 0.35 ? 1 : a / 0.35);
+          if (gloss) {
+            const a4 = clamp(rx0, -4, 0, N - 1);
+            const b4 = clamp(rx1, 4, 0, N - 1);
+            const c4 = clamp(ry0, -4, 0, NY - 1);
+            const d4 = clamp(ry1, 4, 0, NY - 1);
+            for (let y = c4; y <= d4; y++) {
+              for (let x = a4; x <= b4; x++) {
+                const i = y * N + x;
+                const a = FA[i];
+                const ha = a < 1 ? a * (2 - a) : 1 + (a - 1) * 0.45;
+                HT[i] = ha + 0.34 * FH[i] * (a > 0.35 ? 1 : a / 0.35);
+              }
             }
-          }
-          const a3 = clamp(rx0, -3, 1, N - 2);
-          const b3 = clamp(rx1, 3, 1, N - 2);
-          const c3 = clamp(ry0, -3, 1, NY - 2);
-          const d3 = clamp(ry1, 3, 1, NY - 2);
-          for (let y = c4; y <= d4; y++) {
-            for (let x = a3; x <= b3; x++) {
-              const i = y * N + x;
-              HC[i] = (HT[i - 1] + 2 * HT[i] + HT[i + 1]) * 0.25;
+            const a3 = clamp(rx0, -3, 1, N - 2);
+            const b3 = clamp(rx1, 3, 1, N - 2);
+            const c3 = clamp(ry0, -3, 1, NY - 2);
+            const d3 = clamp(ry1, 3, 1, NY - 2);
+            for (let y = c4; y <= d4; y++) {
+              for (let x = a3; x <= b3; x++) {
+                const i = y * N + x;
+                HC[i] = (HT[i - 1] + 2 * HT[i] + HT[i + 1]) * 0.25;
+              }
             }
-          }
-          for (let y = c3; y <= d3; y++) {
-            for (let x = a3; x <= b3; x++) {
-              const i = y * N + x;
-              HV[i] = (HC[i - N] + 2 * HC[i] + HC[i + N]) * 0.25;
+            for (let y = c3; y <= d3; y++) {
+              for (let x = a3; x <= b3; x++) {
+                const i = y * N + x;
+                HV[i] = (HC[i - N] + 2 * HC[i] + HC[i + N]) * 0.25;
+              }
             }
           }
           const a2 = clamp(rx0, -2, 1, N - 2);
@@ -7656,8 +7748,10 @@ body.tagmode .bk .tag {
           for (let y = c2; y <= d2; y++) {
             for (let x = a2; x <= b2; x++) {
               const i = y * N + x;
-              GX[i] = (HV[i - 1] - HV[i + 1]) * K;
-              GY[i] = (HV[i - N] - HV[i + N]) * K;
+              if (gloss) {
+                GX[i] = (HV[i - 1] - HV[i + 1]) * K;
+                GY[i] = (HV[i - N] - HV[i + N]) * K;
+              }
               CR[i] = Math.exp(-FR[i]);
               CG[i] = Math.exp(-FG[i]);
               CB[i] = Math.exp(-FB[i]);
@@ -7695,19 +7789,21 @@ body.tagmode .bk .tag {
               let r = P0;
               let g = P1;
               let b = P2;
-              const us = u - so;
-              const xs = us | 0;
-              const fxs = us - xs;
-              if (xs >= 0 && ys >= 0) {
-                const j = ys * N + xs;
-                const sa = FA[j] * (1 - fxs) * (1 - fys) + FA[j + 1] * fxs * (1 - fys) + FA[j + N] * (1 - fxs) * fys + FA[j + N + 1] * fxs * fys;
-                if (sa > 0.05) {
-                  let s = (sa - 0.05) / 0.7;
-                  if (s > 1) s = 1;
-                  s = s * s * (3 - 2 * s) * 0.12;
-                  r -= s * 0.95;
-                  g -= s;
-                  b -= s * 1.05;
+              if (gloss) {
+                const us = u - so;
+                const xs = us | 0;
+                const fxs = us - xs;
+                if (xs >= 0 && ys >= 0) {
+                  const j = ys * N + xs;
+                  const sa = FA[j] * (1 - fxs) * (1 - fys) + FA[j + 1] * fxs * (1 - fys) + FA[j + N] * (1 - fxs) * fys + FA[j + N + 1] * fxs * fys;
+                  if (sa > 0.05) {
+                    let s = (sa - 0.05) / 0.7;
+                    if (s > 1) s = 1;
+                    s = s * s * (3 - 2 * s) * 0.12;
+                    r -= s * 0.95;
+                    g -= s;
+                    b -= s * 1.05;
+                  }
                 }
               }
               if (a > 0.07) {
@@ -7722,13 +7818,19 @@ body.tagmode .bk .tag {
                 const cr = (q00 * CR[i] + q10 * CR[i + 1] + q01 * CR[i + N] + q11 * CR[i + N + 1]) * qs;
                 const cg = (q00 * CG[i] + q10 * CG[i + 1] + q01 * CG[i + N] + q11 * CG[i + N + 1]) * qs;
                 const cb = (q00 * CB[i] + q10 * CB[i + 1] + q01 * CB[i + N] + q11 * CB[i + N + 1]) * qs;
-                const nx = GX[i] * w00 + GX[i + 1] * w10 + GX[i + N] * w01 + GX[i + N + 1] * w11;
-                const ny = GY[i] * w00 + GY[i + 1] * w10 + GY[i + N] * w01 + GY[i + N + 1] * w11;
-                lightPx(cr, cg, cb, nx, ny);
-                const ed = va < 1 ? (1 - va) * 0.25 : 0;
-                r = r * (1 - va) + (SH[0] - ed) * va;
-                g = g * (1 - va) + (SH[1] - ed) * va;
-                b = b * (1 - va) + (SH[2] - ed) * va;
+                if (gloss) {
+                  const nx = GX[i] * w00 + GX[i + 1] * w10 + GX[i + N] * w01 + GX[i + N + 1] * w11;
+                  const ny = GY[i] * w00 + GY[i + 1] * w10 + GY[i + N] * w01 + GY[i + N + 1] * w11;
+                  lightPx(cr, cg, cb, nx, ny);
+                  const ed = va < 1 ? (1 - va) * 0.25 : 0;
+                  r = r * (1 - va) + (SH[0] - ed) * va;
+                  g = g * (1 - va) + (SH[1] - ed) * va;
+                  b = b * (1 - va) + (SH[2] - ed) * va;
+                } else {
+                  r = r * (1 - va) + cr * va;
+                  g = g * (1 - va) + cg * va;
+                  b = b * (1 - va) + cb * va;
+                }
               }
               d[o] = r * 255;
               d[o + 1] = g * 255;
@@ -9384,6 +9486,7 @@ body.tagmode .bk .tag {
     showToast: showToast2,
     onSaveMixedColor,
     onBackToPicker,
+    onEditMix,
     onFavChanged
   }) {
     const canvasEl2 = document.getElementById("dish");
@@ -9397,6 +9500,7 @@ body.tagmode .bk .tag {
     const coachTxtEl = document.getElementById("coachTxt");
     const msgEl = document.getElementById("msg");
     const autoMixBtn = document.getElementById("autoMixBtn");
+    const editBtn = document.getElementById("editBtn");
     const washBtn = document.getElementById("washBtn");
     let msgTimer = 0;
     let revealTimer = 0;
@@ -9584,6 +9688,11 @@ body.tagmode .bk .tag {
         autoMixBtn.innerHTML = `<span class="amIco">🌀</span>${label}`;
         autoMixBtn.classList.toggle("hide", !showAuto);
         autoMixBtn.disabled = !showAuto || autoMixing || !state2.totalDabs || state2.stirP >= 1;
+      }
+      if (editBtn) {
+        const showEdit = CONFIG.editAfterDone !== false && autoReveal && state2.phase === "mix" && state2.revealed;
+        editBtn.textContent = "✏️ " + (EDIT_LABELS[getLang2()] || EDIT_LABELS.en);
+        editBtn.classList.toggle("hide", !showEdit);
       }
       washBtn.textContent = "🎨 " + t2("washSel");
       washBtn.classList.toggle("main", state2.revealed);
@@ -9797,6 +9906,15 @@ body.tagmode .bk .tag {
     });
     if (autoMixBtn) {
       autoMixBtn.addEventListener("click", () => startAutoMix());
+    }
+    if (editBtn) {
+      editBtn.addEventListener("click", () => {
+        cancelAutoMix();
+        audio2.wake();
+        clearTimeout(revealTimer);
+        hideCard();
+        if (onEditMix) onEditMix();
+      });
     }
     washBtn.addEventListener("click", () => {
       cancelAutoMix();
@@ -10187,6 +10305,38 @@ body.tagmode .bk .tag {
   const wrapEl = document.getElementById("dishWrap");
   const boxEl = document.getElementById("dishBox");
   const renderer = createRenderer(canvasEl, wrapEl, boxEl, field);
+  const glossBtn = document.getElementById("glossBtn");
+  let mixGloss = store.get("cm_mix_gloss", true) !== false;
+  function updateGlossBtn() {
+    if (!glossBtn) return;
+    if (!CONFIG.mixGlossToggle) {
+      glossBtn.classList.add("hide");
+      return;
+    }
+    glossBtn.classList.remove("hide");
+    const gl = GLOSS_LABELS[lang] || GLOSS_LABELS.en;
+    glossBtn.textContent = mixGloss ? gl.on : gl.off;
+    glossBtn.classList.toggle("on", mixGloss);
+    glossBtn.setAttribute("aria-pressed", mixGloss ? "true" : "false");
+    const title = mixGloss ? gl.titleOn : gl.titleOff;
+    glossBtn.title = title;
+    glossBtn.setAttribute("aria-label", title);
+  }
+  function applyMixGloss(next, save) {
+    mixGloss = !!next;
+    renderer.setGloss(mixGloss);
+    canvasEl.classList.toggle("no-gloss", !mixGloss);
+    if (save) store.set("cm_mix_gloss", mixGloss);
+    updateGlossBtn();
+  }
+  if (glossBtn) {
+    glossBtn.addEventListener("click", () => {
+      audio.wake();
+      audio.stickyClick(0.35);
+      applyMixGloss(!mixGloss, true);
+    });
+  }
+  applyMixGloss(mixGloss, false);
   const knife = createKnifeController(
     document.getElementById("knife"),
     document.getElementById("kPaint"),
@@ -10290,6 +10440,12 @@ body.tagmode .bk .tag {
       pickerScreen.show();
       audio.stickyClick(0.4);
     },
+    onEditMix() {
+      state.phase = "select";
+      pickerScreen.buildJars();
+      pickerScreen.show();
+      audio.stickyClick(0.4);
+    },
     onFavChanged() {
       pickerScreen.buildJars();
     }
@@ -10328,6 +10484,7 @@ body.tagmode .bk .tag {
     });
     matchRound == null ? void 0 : matchRound.render();
     menuModals.paintMenu();
+    updateGlossBtn();
     pickerScreen.buildJars();
     mixScreen.updateUI();
     if (state.revealed) mixScreen.fillCard();

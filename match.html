@@ -2063,6 +2063,26 @@ body.tagmode .bk .tag {
 
 #mSeasonRow { flex-wrap: wrap; }
 #app.rescuing #myQBtn, #app.rescuing #mSeasonBtn { display: none; }
+#app.restoring :is(#mSeasonBtn,#myQBtn,#rescueToggle,#mTarget), #app.rescuing #restoreToggle { display:none; }
+#restorePanel:not([hidden]) { display:grid; gap:5px; justify-items:center; flex:none; font-size:13px; }
+#restoreArt { width:min(100%,600px,72vh); height:auto; max-height:22vh; border-radius:5px; box-shadow:0 0 0 2px #b6a48c; }
+#restoreCompare:not([hidden]) { display:flex; align-items:center; gap:8px; }
+#restoreCompare input { width:clamp(70px,28vw,150px); accent-color:#856847; }
+#restoreCaption { text-align:center; }
+#app.restoring #rkBox { display:none; }
+@media (max-height:620px) {
+  #app.restoring { overflow-y:auto; touch-action:pan-y; }
+  #app.restoring #dishWrap { min-height:160px; }
+  #app.restoring #jars { flex-wrap:nowrap; max-width:100%; gap:4px; }
+  #app.restoring #jars .jar { flex:0 1 44px; min-width:0; }
+  #restoreArt { width:min(100%,52vh); }
+}
+#app.chaining :is(#mSeasonBtn,#myQBtn,#rescueToggle,#restoreToggle,#rkBox),
+#app:is(.restoring,.rescuing) #chainToggle { display:none; }
+#chainProgress:not([hidden]) { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:5px 10px; font-size:13px; font-weight:700; }
+#chainProgress .leg { display:inline-flex; align-items:center; gap:4px; padding:2px 5px; border-radius:6px; }
+#chainProgress .leg[aria-current="step"] { outline:2px solid currentColor; }
+#chainProgress i { width:18px; height:18px; border:1px solid #0003; border-radius:5px; }
 #rescueStatus { text-align: center; font-size: 13px; font-weight: 700; }
 #app.rescuing #jars button:disabled { opacity: .52; }
 #myQBtn {
@@ -2294,6 +2314,45 @@ body.tagmode .bk .tag {
     0 0 0 1px rgba(0, 0, 0, 0.05);
 }
 
+#dish.no-gloss {
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+#glossBtn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  color: var(--ink);
+  transition: background 0.16s, color 0.16s, border-color 0.16s, opacity 0.16s;
+}
+
+#glossBtn.on {
+  background: rgba(255, 248, 224, 0.94);
+  border-color: #e6c670;
+  color: #5a4308;
+}
+
+#glossBtn:not(.on) {
+  color: var(--muted);
+  opacity: 0.88;
+}
+
+#glossBtn.hide {
+  display: none;
+}
+
 #coach {
   top: 84%;
   width: 92%;
@@ -2429,7 +2488,7 @@ body.tagmode .bk .tag {
     width: 42px;
     font-size: 18px;
   }
-  #halfBtn, #doneBtn {
+  #halfBtn, #doneBtn, #editBtn, #retryBtn, #nextBtn {
     font-size: 13.5px;
   }
 }
@@ -2444,12 +2503,24 @@ body.tagmode .bk .tag {
   white-space: nowrap;
 }
 
+#editBtn {
+  flex: 1;
+  white-space: nowrap;
+}
+
+#editBtn[disabled] {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
 #retryBtn {
   flex: 1;
+  white-space: nowrap;
 }
 
 #nextBtn {
-  flex: 1.6;
+  flex: 1.35;
+  white-space: nowrap;
 }
 
 #halfBtn[disabled] {
@@ -2923,14 +2994,21 @@ body.tagmode .bk .tag {
       <button type="button" class="pill cfMenuBtn" id="mixMenuBtn" aria-haspopup="menu" aria-expanded="false"></button>
     </header>
 
-    <div id="mSeasonRow"><span id="mSeasonBtn"></span><button class="pill" id="rescueToggle" type="button" aria-pressed="false"></button></div>
+    <div id="mSeasonRow"><span id="mSeasonBtn"></span><button class="pill" id="chainToggle" type="button" aria-pressed="false"></button><button class="pill" id="restoreToggle" type="button" aria-pressed="false"></button><button class="pill" id="rescueToggle" type="button" aria-pressed="false"></button></div>
+    <div id="chainProgress" aria-live="polite" hidden></div>
     <div id="rescueStatus" aria-live="polite" hidden></div>
     <div id="mTarget"></div>
+    <section id="restorePanel" hidden>
+      <canvas id="restoreArt" width="600" height="180" role="img"></canvas>
+      <strong id="restoreCaption" aria-live="polite"></strong>
+      <label id="restoreCompare" hidden><span></span><input type="range" min="0" max="100" value="50"><span></span></label>
+    </section>
     <div id="hintMsg" role="status" aria-live="polite" hidden></div>
 
     <div id="dishWrap">
       <div id="dishBox">
         <canvas id="dish"></canvas>
+        <button type="button" class="pill" id="glossBtn" aria-pressed="true"></button>
         <div id="coach">
           <div class="swirl"></div>
           <span id="coachTxt"></span>
@@ -2951,6 +3029,7 @@ body.tagmode .bk .tag {
       <button type="button" class="btn ghost" id="autoMixBtn"></button>
       <button type="button" class="btn ghost" id="halfBtn"></button>
       <button type="button" class="btn main" id="doneBtn"></button>
+      <button type="button" class="btn ghost hide" id="editBtn"></button>
       <button type="button" class="btn ghost hide" id="retryBtn"></button>
       <button type="button" class="btn main hide" id="nextBtn"></button>
     </div>
@@ -3205,8 +3284,44 @@ body.tagmode .bk .tag {
       // Max undo snapshots
       perfectFxStyle: "E",
       autoMix: true,
-      hint: true
+      hint: true,
+      mixGlossToggle: true,
+      editAfterDone: true
     }
+  };
+  const EDIT_LABELS = {
+    en: "Edit",
+    ja: "手直し",
+    zh: "修改",
+    zht: "修改",
+    ko: "수정",
+    es: "Editar",
+    pt: "Editar",
+    fr: "Modifier",
+    de: "Anpassen",
+    it: "Modifica",
+    ru: "Изменить",
+    id: "Ubah",
+    vi: "Sửa lại",
+    th: "แก้ไข",
+    tr: "Düzenle"
+  };
+  const GLOSS_LABELS = {
+    en: { on: "✨ Gloss", off: "○ Flat", titleOn: "Turn off mixing gloss & shadow", titleOff: "Turn on mixing gloss & shadow" },
+    ja: { on: "✨ ツヤ", off: "○ ツヤなし", titleOn: "混ぜ面のツヤ・影をオフ", titleOff: "混ぜ面のツヤ・影をオン" },
+    zh: { on: "✨ 光泽", off: "○ 哑光", titleOn: "关闭调色区光泽与阴影", titleOff: "开启调色区光泽与阴影" },
+    zht: { on: "✨ 光澤", off: "○ 霧面", titleOn: "關閉調色區光澤與陰影", titleOff: "開啟調色區光澤與陰影" },
+    ko: { on: "✨ 광택", off: "○ 무광", titleOn: "혼색 영역 광택·그림자 끄기", titleOff: "혼색 영역 광택·그림자 켜기" },
+    es: { on: "✨ Brillo", off: "○ Mate", titleOn: "Desactivar brillo y sombra", titleOff: "Activar brillo y sombra" },
+    pt: { on: "✨ Brilho", off: "○ Fosco", titleOn: "Desativar brilho e sombra", titleOff: "Ativar brilho e sombra" },
+    fr: { on: "✨ Brillant", off: "○ Mat", titleOn: "Désactiver reflet et ombre", titleOff: "Activer reflet et ombre" },
+    de: { on: "✨ Glanz", off: "○ Matt", titleOn: "Glanz & Schatten aus", titleOff: "Glanz & Schatten an" },
+    it: { on: "✨ Lucido", off: "○ Opaco", titleOn: "Disattiva lucido e ombra", titleOff: "Attiva lucido e ombra" },
+    ru: { on: "✨ Блеск", off: "○ Матовый", titleOn: "Выключить блеск и тень", titleOff: "Включить блеск и тень" },
+    id: { on: "✨ Kilap", off: "○ Matte", titleOn: "Matikan kilap & bayangan", titleOff: "Nyalakan kilap & bayangan" },
+    vi: { on: "✨ Bóng", off: "○ Tắt bóng", titleOn: "Tắt bóng phần trộn màu", titleOff: "Bật bóng phần trộn màu" },
+    th: { on: "✨ เงา", off: "○ ด้าน", titleOn: "ปิดเงาและแสงสะท้อน", titleOff: "เปิดเงาและแสงสะท้อน" },
+    tr: { on: "✨ Parlak", off: "○ Mat", titleOn: "Parlaklık ve gölgeyi kapat", titleOff: "Parlaklık ve gölgeyi aç" }
   };
   const HINT_LABELS = {
     en: {
@@ -8762,7 +8877,16 @@ body.tagmode .bk .tag {
       cs: 1,
       S: 300,
       DPR: 1,
+      gloss: true,
       settleFx: null,
+      setGloss(on) {
+        const next = !!on;
+        if (renderer2.gloss === next) return;
+        renderer2.gloss = next;
+        renderer2.cancelSettle();
+        field2.paperFill = true;
+        field2.markFull();
+      },
       cancelSettle() {
         if (renderer2.settleFx) {
           renderer2.settleFx = null;
@@ -8873,6 +8997,7 @@ body.tagmode .bk .tag {
         const K = 1.35 * SC;
         const so = 1.5 * SC;
         const PAPER = CONFIG.paperRGB;
+        const gloss = renderer2.gloss !== false;
         let filledAll = false;
         if (field2.paperFill) {
           field2.paperFill = false;
@@ -8910,32 +9035,34 @@ body.tagmode .bk .tag {
         DR[2] = DR[3] = -1e9;
         if (rx1 >= rx0 && ry1 >= ry0) {
           const clamp = (v, m, lo, hi) => Math.max(lo, Math.min(hi, v + m));
-          const a4 = clamp(rx0, -4, 0, N - 1);
-          const b4 = clamp(rx1, 4, 0, N - 1);
-          const c4 = clamp(ry0, -4, 0, NY - 1);
-          const d4 = clamp(ry1, 4, 0, NY - 1);
-          for (let y = c4; y <= d4; y++) {
-            for (let x = a4; x <= b4; x++) {
-              const i = y * N + x;
-              const a = FA[i];
-              const ha = a < 1 ? a * (2 - a) : 1 + (a - 1) * 0.45;
-              HT[i] = ha + 0.34 * FH[i] * (a > 0.35 ? 1 : a / 0.35);
+          if (gloss) {
+            const a4 = clamp(rx0, -4, 0, N - 1);
+            const b4 = clamp(rx1, 4, 0, N - 1);
+            const c4 = clamp(ry0, -4, 0, NY - 1);
+            const d4 = clamp(ry1, 4, 0, NY - 1);
+            for (let y = c4; y <= d4; y++) {
+              for (let x = a4; x <= b4; x++) {
+                const i = y * N + x;
+                const a = FA[i];
+                const ha = a < 1 ? a * (2 - a) : 1 + (a - 1) * 0.45;
+                HT[i] = ha + 0.34 * FH[i] * (a > 0.35 ? 1 : a / 0.35);
+              }
             }
-          }
-          const a3 = clamp(rx0, -3, 1, N - 2);
-          const b3 = clamp(rx1, 3, 1, N - 2);
-          const c3 = clamp(ry0, -3, 1, NY - 2);
-          const d3 = clamp(ry1, 3, 1, NY - 2);
-          for (let y = c4; y <= d4; y++) {
-            for (let x = a3; x <= b3; x++) {
-              const i = y * N + x;
-              HC[i] = (HT[i - 1] + 2 * HT[i] + HT[i + 1]) * 0.25;
+            const a3 = clamp(rx0, -3, 1, N - 2);
+            const b3 = clamp(rx1, 3, 1, N - 2);
+            const c3 = clamp(ry0, -3, 1, NY - 2);
+            const d3 = clamp(ry1, 3, 1, NY - 2);
+            for (let y = c4; y <= d4; y++) {
+              for (let x = a3; x <= b3; x++) {
+                const i = y * N + x;
+                HC[i] = (HT[i - 1] + 2 * HT[i] + HT[i + 1]) * 0.25;
+              }
             }
-          }
-          for (let y = c3; y <= d3; y++) {
-            for (let x = a3; x <= b3; x++) {
-              const i = y * N + x;
-              HV[i] = (HC[i - N] + 2 * HC[i] + HC[i + N]) * 0.25;
+            for (let y = c3; y <= d3; y++) {
+              for (let x = a3; x <= b3; x++) {
+                const i = y * N + x;
+                HV[i] = (HC[i - N] + 2 * HC[i] + HC[i + N]) * 0.25;
+              }
             }
           }
           const a2 = clamp(rx0, -2, 1, N - 2);
@@ -8945,8 +9072,10 @@ body.tagmode .bk .tag {
           for (let y = c2; y <= d2; y++) {
             for (let x = a2; x <= b2; x++) {
               const i = y * N + x;
-              GX[i] = (HV[i - 1] - HV[i + 1]) * K;
-              GY[i] = (HV[i - N] - HV[i + N]) * K;
+              if (gloss) {
+                GX[i] = (HV[i - 1] - HV[i + 1]) * K;
+                GY[i] = (HV[i - N] - HV[i + N]) * K;
+              }
               CR[i] = Math.exp(-FR[i]);
               CG[i] = Math.exp(-FG[i]);
               CB[i] = Math.exp(-FB[i]);
@@ -8984,19 +9113,21 @@ body.tagmode .bk .tag {
               let r = P0;
               let g = P1;
               let b = P2;
-              const us = u - so;
-              const xs = us | 0;
-              const fxs = us - xs;
-              if (xs >= 0 && ys >= 0) {
-                const j = ys * N + xs;
-                const sa = FA[j] * (1 - fxs) * (1 - fys) + FA[j + 1] * fxs * (1 - fys) + FA[j + N] * (1 - fxs) * fys + FA[j + N + 1] * fxs * fys;
-                if (sa > 0.05) {
-                  let s = (sa - 0.05) / 0.7;
-                  if (s > 1) s = 1;
-                  s = s * s * (3 - 2 * s) * 0.12;
-                  r -= s * 0.95;
-                  g -= s;
-                  b -= s * 1.05;
+              if (gloss) {
+                const us = u - so;
+                const xs = us | 0;
+                const fxs = us - xs;
+                if (xs >= 0 && ys >= 0) {
+                  const j = ys * N + xs;
+                  const sa = FA[j] * (1 - fxs) * (1 - fys) + FA[j + 1] * fxs * (1 - fys) + FA[j + N] * (1 - fxs) * fys + FA[j + N + 1] * fxs * fys;
+                  if (sa > 0.05) {
+                    let s = (sa - 0.05) / 0.7;
+                    if (s > 1) s = 1;
+                    s = s * s * (3 - 2 * s) * 0.12;
+                    r -= s * 0.95;
+                    g -= s;
+                    b -= s * 1.05;
+                  }
                 }
               }
               if (a > 0.07) {
@@ -9011,13 +9142,19 @@ body.tagmode .bk .tag {
                 const cr = (q00 * CR[i] + q10 * CR[i + 1] + q01 * CR[i + N] + q11 * CR[i + N + 1]) * qs;
                 const cg = (q00 * CG[i] + q10 * CG[i + 1] + q01 * CG[i + N] + q11 * CG[i + N + 1]) * qs;
                 const cb = (q00 * CB[i] + q10 * CB[i + 1] + q01 * CB[i + N] + q11 * CB[i + N + 1]) * qs;
-                const nx = GX[i] * w00 + GX[i + 1] * w10 + GX[i + N] * w01 + GX[i + N + 1] * w11;
-                const ny = GY[i] * w00 + GY[i + 1] * w10 + GY[i + N] * w01 + GY[i + N + 1] * w11;
-                lightPx(cr, cg, cb, nx, ny);
-                const ed = va < 1 ? (1 - va) * 0.25 : 0;
-                r = r * (1 - va) + (SH[0] - ed) * va;
-                g = g * (1 - va) + (SH[1] - ed) * va;
-                b = b * (1 - va) + (SH[2] - ed) * va;
+                if (gloss) {
+                  const nx = GX[i] * w00 + GX[i + 1] * w10 + GX[i + N] * w01 + GX[i + N + 1] * w11;
+                  const ny = GY[i] * w00 + GY[i + 1] * w10 + GY[i + N] * w01 + GY[i + N + 1] * w11;
+                  lightPx(cr, cg, cb, nx, ny);
+                  const ed = va < 1 ? (1 - va) * 0.25 : 0;
+                  r = r * (1 - va) + (SH[0] - ed) * va;
+                  g = g * (1 - va) + (SH[1] - ed) * va;
+                  b = b * (1 - va) + (SH[2] - ed) * va;
+                } else {
+                  r = r * (1 - va) + cr * va;
+                  g = g * (1 - va) + cg * va;
+                  b = b * (1 - va) + cb * va;
+                }
               }
               d[o] = r * 255;
               d[o + 1] = g * 255;
@@ -11972,6 +12109,73 @@ body.tagmode .bk .tag {
       }
     }, 900);
   }
+  // The missing shapes sit inside a single painted region in each composition.
+  function drawRestoration(canvas, work, repairHex, originalPercent) {
+    const c = canvas.getContext("2d");
+    const W = canvas.width, H = canvas.height;
+    const shape = (path, color) => {
+      c.fillStyle = color;
+      c.fill(new Path2D(path));
+    };
+    const disk = (x, y, r, color) => {
+      c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI);
+      c.fillStyle = color; c.fill();
+    };
+    let patch, left, right;
+    if (work.scene === 0) {
+      c.fillStyle = "#efdcc4"; c.fillRect(0, 0, W, H);
+      disk(447, 47, 24, "#dc805c");
+      shape("M0 105 Q74 68 131 94 T266 82 Q340 59 430 89 T600 67 V180 H0Z", "#adada0");
+      shape("M0 134 Q83 111 157 103 Q250 77 323 55 Q380 39 458 77 T600 110 V180 H0Z", work.hex);
+      shape("M0 149 Q108 139 210 151 T397 143 Q494 114 600 133 V180 H0Z", "#52695e");
+      shape("M0 160 Q90 149 180 168 T360 169 Q460 154 600 161 V180 H0Z", "#334c48");
+      for (const [x,y,h] of [[100,158,23],[110,157,31],[117,158,16],[492,141,15],[498,141,20]]) {
+        shape(`M${x} ${y-h}l${h/6} ${h*.68}h-2l4 ${h*.32}h-12l4 ${-h*.32}h-2Z`, "#304b43");
+      }
+      patch = "M271 94l17-7 12 3 13-10 19 5 9-4 8 10-5 9 5 13-14 5-8-3-16 7-14-4-14 4-3-11-12-5Z";
+      left = 268; right = 350;
+    } else {
+      c.fillStyle = "#d9dfd9"; c.fillRect(0, 0, W, H);
+      disk(105, 45, 21, "#f7d5a1");
+      shape("M0 113 Q65 96 102 105 Q170 82 223 106 Q302 101 364 116 Q481 83 600 110 V140 H0Z", "#93a8a4");
+      c.fillStyle = "#647e82"; c.fillRect(0,119,W,61);
+      shape("M0 153 Q73 145 149 152 T325 153 T490 152 T600 154 V180 H0Z", "#476569");
+      shape("M303 15 L306 140 H303Z", "#634939");
+      shape("M299 22 Q266 72 192 123 Q245 115 299 127Z", work.hex);
+      shape("M310 37 Q327 77 367 121 L310 124Z", "#eee1be");
+      shape("M190 132 Q273 139 376 127 L353 143 Q279 155 214 143Z", "#584239");
+      shape("M202 134 Q280 140 366 130 L362 134 Q278 144 208 138Z", "#cf9870");
+      for (let i = 0; i < 19; i++) {
+        const x = (i*137)%570, y = 149+(i*11)%28;
+        c.fillStyle = "#a5b4a5"; c.fillRect(x,y,9+(i*7)%30,1);
+      }
+      patch = "M258 87l9-6 7 1 5-9 8 2 4 8-2 10 3 9-8 5-8-2-10 5-9-5-8 1 4-9Z";
+      left = 249; right = 293;
+    }
+    const area = new Path2D(patch);
+    c.save(); c.clip(area);
+    if (repairHex) {
+      const edge = left + (right-left)*originalPercent/100;
+      c.fillStyle = repairHex;
+      c.fillRect(edge,0,W-edge,H);
+      if (originalPercent > 0 && originalPercent < 100) {
+        c.fillStyle = "#fff9e9"; c.fillRect(edge,0,1,H);
+      }
+    } else {
+      c.fillStyle = "#e6d7bb"; c.fillRect(0,0,W,H);
+      c.strokeStyle = "#c8b799"; c.lineWidth = 1;
+      for (let x = left-H; x < right; x += 6) {
+        c.beginPath(); c.moveTo(x,0); c.lineTo(x+H,H); c.stroke();
+      }
+    }
+    c.restore();
+    // Fixed paper grain is continuous across the patch at both slider endpoints.
+    for (let i = 1; i <= 1700; i++) {
+      c.fillStyle = i % 3 ? "rgba(255,249,229,.12)" : "rgba(45,37,32,.09)";
+      c.fillRect((i*137+i*i*3)%W,(i*73+Math.floor(i/7)*13)%H,1+i%4,1);
+    }
+  }
+
   function createMatchScreen({
     state: state2,
     field: field2,
@@ -12007,6 +12211,7 @@ body.tagmode .bk .tag {
     const autoMixBtn = document.getElementById("autoMixBtn");
     const halfBtn = document.getElementById("halfBtn");
     const doneBtn = document.getElementById("doneBtn");
+    const editBtn = document.getElementById("editBtn");
     const retryBtn = document.getElementById("retryBtn");
     const nextBtn = document.getElementById("nextBtn");
     const rescueToggle = document.getElementById("rescueToggle");
@@ -12032,7 +12237,128 @@ body.tagmode .bk .tag {
       tr: ["Rengi kurtar","Normal moda dön","Kalan damla","Önce","Sonra"]
     };
     const rescueText = () => rescueLabels[getLang2()] || rescueLabels.en;
-    const getTarget = () => rescue || getStandardTarget();
+    const restoreToggle = document.getElementById("restoreToggle");
+    const restorePanel = document.getElementById("restorePanel");
+    const artwork = document.getElementById("restoreArt");
+    const comparison = document.getElementById("restoreCompare");
+    const divider = comparison.querySelector("input");
+    let restoration = null;
+    const restoreCopy = {
+      vi: ["Ca phục chế","Pha màu để vá phần tranh bị khuyết.","Bản vá","Tranh gốc","Đồi chiều","Cánh buồm"],
+      en: ["Art restoration","Mix the missing patch from the surrounding colors.","Your repair","Original","Evening hills","The sail"],
+      ja: ["絵画修復","周囲の色を見て欠けた部分を補おう。","修復後","原画","夕暮れの丘","帆"],
+      zh: ["画作修复","参照周围颜色调配缺块。","补色","原画","暮色山丘","船帆"],
+      zht: ["畫作修復","參照周圍顏色調配缺塊。","補色","原畫","暮色山丘","船帆"],
+      ko: ["그림 복원","주변 색을 보고 빈 곳을 채우세요.","복원","원본","저녁 언덕","돛"],
+      es: ["Restaurar un cuadro","Mezcla el color que falta mirando alrededor.","Tu parche","Original","Colinas al ocaso","La vela"],
+      pt: ["Restaurar um quadro","Misture a cor que falta observando o entorno.","Reparo","Original","Colinas ao entardecer","A vela"],
+      fr: ["Restauration","Retrouvez la couleur de la partie manquante.","Retouche","Original","Collines du soir","La voile"],
+      de: ["Bildrestaurierung","Mische den Farbton der fehlenden Stelle.","Reparatur","Original","Abendhügel","Das Segel"],
+      it: ["Restauro","Ricrea il colore della parte mancante.","Ritocco","Originale","Colline al tramonto","La vela"],
+      ru: ["Реставрация","Подберите цвет утраченного фрагмента.","Заплата","Оригинал","Вечерние холмы","Парус"],
+      id: ["Restorasi lukisan","Campur warna bagian yang hilang.","Tambalan","Asli","Bukit senja","Layar"],
+      th: ["ซ่อมภาพวาด","ผสมสีเติมส่วนที่ขาดหายไป","สีที่ซ่อม","ต้นฉบับ","เนินเขายามเย็น","ใบเรือ"],
+      tr: ["Tablo onarımı","Çevresine bakarak eksik kısmın rengini karıştır.","Onarım","Özgün","Akşam tepeleri","Yelken"]
+    };
+    function createRestoration(scene) {
+      const first = JAR_ORDER[Math.floor(Math.random() * JAR_ORDER.length)];
+      const rest = JAR_ORDER.filter(i => i !== first);
+      const second = rest[Math.floor(Math.random() * rest.length)];
+      const rgb = mixColors({ [first]: 1, [second]: 1 + Math.floor(Math.random()*3) }, state2.paints);
+      return { scene, rgb, hex: toHex(rgb) };
+    }
+    function renderRestoration() {
+      const words = restoreCopy[getLang2()] || restoreCopy.en;
+      restoreToggle.textContent = restoration ? "↩ " + rescueText()[1] : "🖼 " + words[0];
+      restoreToggle.setAttribute("aria-pressed", String(!!restoration));
+      restorePanel.hidden = !restoration;
+      if (!restoration) return;
+      const title = words[4 + restoration.scene];
+      artwork.setAttribute("aria-label", title + " · " + words[0]);
+      const scored = state2.revealed;
+      const mix = scored ? state2.current.rgb : null;
+      comparison.hidden = !scored;
+      comparison.firstElementChild.textContent = words[2];
+      comparison.lastElementChild.textContent = words[3];
+      divider.setAttribute("aria-label", words[2] + " / " + words[3]);
+      document.getElementById("restoreCaption").textContent = title + " · " +
+        (scored ? mt2("match") + " " + scoreOf(restoration.rgb, mix).pct + "%" : words[1]);
+      drawRestoration(artwork, restoration, scored ? toHex(mix) : null, Number(divider.value));
+    }
+    divider.addEventListener("input", renderRestoration);
+    restoreToggle.addEventListener("click", () => {
+      if (busy || pendingDrops || rescue) return;
+      cancelAutoMix();
+      pointer.down = false;
+      restoration = restoration ? null : createRestoration(Math.floor(Math.random()*2));
+      appEl.classList.toggle("restoring", !!restoration);
+      newRound();
+    });
+    const chainToggle = document.getElementById("chainToggle");
+    const chainProgress = document.getElementById("chainProgress");
+    let chain = null;
+    const chainLabels = {
+      vi: ["Một hỗn hợp, ba đích","Giữ màu trên khay để pha tiếp. Có thể bỏ một nửa.","Chơi lại cả chuỗi","Chuỗi mới"],
+      en: ["One mix, three targets","Carry your mix forward. You can discard half.","Replay all three","New trio"],
+      ja: ["ひとつの絵の具、3つの目標","混ぜた色を次に使います。半分捨ててもOK。","最初から","新しい3色"],
+      zh: ["一盘三色","用现有混色继续调配，也可弃掉一半。","从头重玩","新一组"],
+      zht: ["一盤三色","沿用盤中顏色繼續調配，也可倒掉一半。","從頭重玩","新一組"],
+      ko: ["한 팔레트, 세 목표","섞은 색을 이어 쓰세요. 절반을 덜어도 됩니다.","처음부터","새 세트"],
+      es: ["Una mezcla, tres metas","Conserva la mezcla. Puedes retirar la mitad.","Repetir serie","Nueva serie"],
+      pt: ["Uma mistura, três alvos","Continue com a mistura. Pode retirar metade.","Repetir série","Nova série"],
+      fr: ["Un mélange, trois cibles","Gardez le mélange. Vous pouvez en retirer la moitié.","Rejouer la série","Nouvelle série"],
+      de: ["Eine Mischung, drei Ziele","Mische mit derselben Farbe weiter. Du kannst die Hälfte entfernen.","Serie wiederholen","Neue Serie"],
+      it: ["Una miscela, tre obiettivi","Conserva la miscela. Puoi toglierne metà.","Ripeti la serie","Nuova serie"],
+      ru: ["Одна смесь, три цели","Продолжайте с той же смесью. Можно убрать половину.","Начать заново","Новая серия"],
+      id: ["Satu campuran, tiga target","Lanjutkan dengan campuran yang sama. Boleh buang separuh.","Ulangi seri","Seri baru"],
+      th: ["สีผสมเดียว สามเป้าหมาย","ใช้สีที่ผสมต่อไป หรือแบ่งออกครึ่งหนึ่งได้","เริ่มชุดเดิมใหม่","ชุดใหม่"],
+      tr: ["Bir karışım, üç hedef","Aynı karışımla devam et. Yarısını atabilirsin.","Seriyi tekrarla","Yeni seri"]
+    };
+    const chainText = () => chainLabels[getLang2()] || chainLabels.en;
+    function createChain() {
+      let best, bestGap = -1;
+      for (let attempt = 0; attempt < 16; attempt++) {
+        const pool = [...JAR_ORDER];
+        const pick = () => pool.splice(Math.floor(Math.random()*pool.length),1)[0];
+        const recipe = { [pick()]:1, [pick()]:1 };
+        const targets = [];
+        // Each recipe extends the preceding mix; the final leg starts by discarding half.
+        for (let leg = 0; leg < 3; leg++) {
+          if (leg === 2) for (const key in recipe) recipe[key] /= 2;
+          if (leg > 0) recipe[pick()] = 2;
+          const rgb = mixColors(recipe, state2.paints);
+          targets.push({ rgb, hex:toHex(rgb).toUpperCase() });
+        }
+        const gap = Math.min(deltaE(targets[0].rgb, targets[1].rgb),
+          deltaE(targets[1].rgb, targets[2].rgb), deltaE(targets[0].rgb, targets[2].rgb));
+        if (gap > bestGap) { best = targets; bestGap = gap; }
+        if (gap > 14) break;
+      }
+      return { targets:best, leg:0, scores:[] };
+    }
+    function renderChain() {
+      chainToggle.textContent = chain ? "↩ " + rescueText()[1] : "🎯 " + chainText()[0];
+      chainToggle.setAttribute("aria-pressed", String(!!chain));
+      chainProgress.hidden = !chain;
+      if (!chain) return;
+      chainProgress.innerHTML = chain.targets.map((target, i) => {
+        const score = chain.scores[i];
+        return `<span class="leg" aria-current="${i === chain.leg ? "step" : "false"}"><i style="background:${target.hex}"></i>${i+1}${score == null ? "" : " · "+score+"%"}</span>`;
+      }).join("");
+      if (chain.scores.length === 3) {
+        const avg = chain.scores.reduce((sum, score) => sum + score, 0) / 3;
+        chainProgress.append(mt2("avg") + " " + avg.toFixed(1) + "%");
+      }
+    }
+    chainToggle.addEventListener("click", () => {
+      if (busy || pendingDrops || restoration || rescue) return;
+      cancelAutoMix();
+      pointer.down = false;
+      chain = chain ? null : createChain();
+      appEl.classList.toggle("chaining", !!chain);
+      newRound();
+    });
+    const getTarget = () => chain?.targets[chain.leg] || restoration || rescue || getStandardTarget();
     const dropsLeft = () => startingDabs + rescueLimit - state2.totalDabs;
 
     function generateRescue() {
@@ -12070,6 +12396,7 @@ body.tagmode .bk .tag {
     let autoMixRaf = 0;
     let hintPi = -1;
     let hintTimer = 0;
+    let revealFxTimer = 0;
     let coachMsg = "";
     let coachTimer = 0;
     let localStats = store.get("cm_mstats", { n: 0, sum: 0 }) || { n: 0, sum: 0 };
@@ -12236,6 +12563,9 @@ body.tagmode .bk .tag {
       if (hb) {
         hb.disabled = state2.revealed || pendingDrops > 0 || busy || autoMixing || (!!rescue && dropsLeft() <= 0);
         hb.classList.toggle("hide", CONFIG.match.hint === false || state2.revealed);
+      }
+      if (editBtn) {
+        editBtn.disabled = !state2.revealed || pendingDrops > 0 || busy;
       }
     }
     const ht = (key) => (HINT_LABELS[getLang2()] || HINT_LABELS.en)[key] || HINT_LABELS.en[key] || "";
@@ -12415,10 +12745,14 @@ body.tagmode .bk .tag {
       }
       halfBtn.textContent = mt2("half");
       doneBtn.textContent = mt2("done");
-      retryBtn.textContent = mt2("again");
-      nextBtn.textContent = mt2("next");
+      if (editBtn) {
+        editBtn.textContent = "✏️ " + (EDIT_LABELS[getLang2()] || EDIT_LABELS.en);
+        editBtn.classList.toggle("hide", !locked || CONFIG.match.editAfterDone === false);
+      }
+      retryBtn.textContent = chain ? chainText()[2] : mt2("again");
+      nextBtn.textContent = chain && chain.leg === 2 ? chainText()[3] : mt2("next");
       undoBtn.classList.toggle("hide", locked);
-      washBtn.classList.toggle("hide", locked);
+      washBtn.classList.toggle("hide", locked || !!chain);
       halfBtn.classList.toggle("hide", locked || !!rescue);
       doneBtn.classList.toggle("hide", locked);
       retryBtn.classList.toggle("hide", !locked);
@@ -12461,6 +12795,8 @@ body.tagmode .bk .tag {
       seasonBtnWrap.innerHTML = seasonPopover2.buttonHTML(state2.mSeason);
     }
     function renderTarget() {
+      renderChain();
+      renderRestoration();
       renderSeasonButton();
       rescueToggle.textContent = rescue ? "↩ " + rescueText()[1] : "🎨 " + rescueText()[0];
       rescueToggle.setAttribute("aria-pressed", String(!!rescue));
@@ -12473,6 +12809,10 @@ body.tagmode .bk .tag {
         ? `<button type="button" id="hintBtn">💡 ${esc(ht("btn"))}</button>`
         : "";
       targetEl.innerHTML = `<i class="sq" style="background:${T0.hex}"></i><div class="tMain"><div class="lb">${mt2("make")}</div><div class="nm">${nm}</div><span class="hx" data-copy="${T0.hex}">${T0.hex}</span><div class="best">${customTag}${mt2("best")} ${T0.best != null ? T0.best + "%" : "—"}</div></div>${hintHtml}`;
+      if (chain) {
+        targetEl.querySelector(".lb").textContent = mt2("make") + " · " + (chain.leg + 1) + "/3";
+        targetEl.querySelector(".best").textContent = chainText()[1];
+      }
       const hb = document.getElementById("hintBtn");
       if (hb) hb.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -12584,9 +12924,31 @@ body.tagmode .bk .tag {
       };
     }
     function hideResult() {
+      clearTimeout(revealFxTimer);
       state2.revealed = false;
       resEl.classList.remove("show", "filled", "leave", "bump", "gold");
       updateControls();
+    }
+    function editCurrentMix() {
+      if (busy || pendingDrops || !state2.revealed) return;
+      audio2.wake();
+      audio2.stickyClick(0.35);
+      cancelAutoMix();
+      clearHint();
+      renderer2.cancelSettle();
+      if (chain && chain.scores.length > chain.leg) {
+        chain.scores.length = chain.leg;
+      }
+      hideResult();
+      if (restoration) {
+        renderRestoration();
+        layoutCanvas2();
+      } else {
+        renderTarget();
+      }
+      updateCounts();
+      updateButtonsState();
+      updateCoach();
     }
     function revealResult() {
       if (state2.revealed || !state2.totalDabs || pendingDrops || state2.stirP < 1) return;
@@ -12600,6 +12962,22 @@ body.tagmode .bk .tag {
       const T0 = getTarget();
       const mine = toHex(state2.current.rgb).toUpperCase();
       const sc = scoreOf(T0.rgb, state2.current.rgb);
+      if (chain) {
+        chain.scores[chain.leg] = sc.pct;
+        audio2.starSound(sc.pct >= 90 ? 2 : sc.pct >= 70 ? 1 : 0);
+        onSaveMixedColor(state2.current);
+        renderTarget();
+        return;
+      }
+      if (restoration) {
+        divider.value = 50;
+        renderRestoration();
+        audio2.starSound(sc.pct >= 90 ? 2 : sc.pct >= 70 ? 1 : 0);
+        onSaveMixedColor(state2.current);
+        updateControls();
+        layoutCanvas2();
+        return;
+      }
       const lang2 = getLang2();
       const lum = (h) => {
         const c = hex2rgb(lc(h));
@@ -12631,7 +13009,9 @@ body.tagmode .bk .tag {
             if (k < 1) requestAnimationFrame(countUp);
           }
           requestAnimationFrame(countUp);
-          setTimeout(() => {
+          clearTimeout(revealFxTimer);
+          revealFxTimer = setTimeout(() => {
+            if (!state2.revealed) return;
             if (sc.pct >= 100) {
               audio2.perfectSound();
               playPerfectFx({ resCardEl: resEl, target: T0, paints: state2.paints });
@@ -12642,6 +13022,7 @@ body.tagmode .bk .tag {
           }, 720);
           setTimeout(() => {
             busy = false;
+            updateButtonsState();
           }, 400);
         }
       });
@@ -12695,6 +13076,21 @@ body.tagmode .bk .tag {
     }
     function slideRound(advanceStage) {
       if (busy || pendingDrops) return;
+      if (chain) {
+        if (!state2.revealed) return;
+        if (advanceStage && chain.leg < 2) {
+          chain.leg++;
+          history = [];
+          clearHint();
+          hideResult();
+          renderTarget();
+          updateCoach();
+        } else {
+          chain = advanceStage ? createChain() : { targets:chain.targets, leg:0, scores:[] };
+          newRound();
+        }
+        return;
+      }
       busy = true;
       audio2.wake();
       const oldHex = getTarget().hex;
@@ -12704,7 +13100,8 @@ body.tagmode .bk .tag {
       dishBoxEl.style.transform = "translateX(-115%) rotate(-5deg)";
       dishBoxEl.style.opacity = ".4";
       setTimeout(() => {
-        if (advanceStage && rescue) rescue = generateRescue();
+        if (advanceStage && restoration) restoration = createRestoration(1 - restoration.scene);
+        else if (advanceStage && rescue) rescue = generateRescue();
         else if (advanceStage) onNextStage();
         resEl.classList.remove("leave");
         newRound();
@@ -12813,12 +13210,13 @@ body.tagmode .bk .tag {
         renderer2.startSettle(state2.meanAbs);
       }
     });
+    if (editBtn) editBtn.addEventListener("click", editCurrentMix);
     retryBtn.addEventListener("click", () => slideRound(false));
     nextBtn.addEventListener("click", () => slideRound(true));
     document.addEventListener("pointerdown", (e) => {
       if (pointer.down || state2.revealed || busy) return;
       if ((e.target.closest("#mTarget") && !(pointer.parked && e.target.closest(".sq"))) || e.target.closest(
-        "dialog, button, a, .ov, header, #mSeasonRow, #sselPop, #hintMsg, #mRes, #cfMenu, #abOv, #palSheet, #langMenu"
+        "dialog, button, input, #restorePanel, a, .ov, header, #mSeasonRow, #sselPop, #hintMsg, #mRes, #cfMenu, #abOv, #palSheet, #langMenu"
       )) {
         return;
       }
@@ -13062,6 +13460,38 @@ body.tagmode .bk .tag {
   const wrapEl = document.getElementById("dishWrap");
   const boxEl = document.getElementById("dishBox");
   const renderer = createRenderer(canvasEl, wrapEl, boxEl, field);
+  const glossBtn = document.getElementById("glossBtn");
+  let mixGloss = store.get("cm_mix_gloss", true) !== false;
+  function updateGlossBtn() {
+    if (!glossBtn) return;
+    if (!CONFIG.match.mixGlossToggle) {
+      glossBtn.classList.add("hide");
+      return;
+    }
+    glossBtn.classList.remove("hide");
+    const gl = GLOSS_LABELS[lang] || GLOSS_LABELS.en;
+    glossBtn.textContent = mixGloss ? gl.on : gl.off;
+    glossBtn.classList.toggle("on", mixGloss);
+    glossBtn.setAttribute("aria-pressed", mixGloss ? "true" : "false");
+    const title = mixGloss ? gl.titleOn : gl.titleOff;
+    glossBtn.title = title;
+    glossBtn.setAttribute("aria-label", title);
+  }
+  function applyMixGloss(next, save) {
+    mixGloss = !!next;
+    renderer.setGloss(mixGloss);
+    canvasEl.classList.toggle("no-gloss", !mixGloss);
+    if (save) store.set("cm_mix_gloss", mixGloss);
+    updateGlossBtn();
+  }
+  if (glossBtn) {
+    glossBtn.addEventListener("click", () => {
+      audio.wake();
+      audio.stickyClick(0.35);
+      applyMixGloss(!mixGloss, true);
+    });
+  }
+  applyMixGloss(mixGloss, false);
   const knife = createKnifeController(
     document.getElementById("knife"),
     document.getElementById("kPaint"),
@@ -13205,6 +13635,7 @@ body.tagmode .bk .tag {
       el.textContent = t(el.dataset.t);
     });
     menuModals.paintMenu();
+    updateGlossBtn();
     ranking.render();
     customHexModal.paintButton();
     matchScreen.renderTarget();

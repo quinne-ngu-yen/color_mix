@@ -10,6 +10,10 @@ Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hi�
 
 ## Trạng thái hiện tại
 
+- **Một hỗn hợp, ba đích** trong [match.html](./match.html) hiển thị trước ba màu. Sang đích tiếp giữ nguyên hỗn hợp thực tế, kể cả khi pha lệch. Người chơi được thêm sơn hoặc bỏ một nửa; điểm chuỗi là trung bình ba lần chấm và được tính riêng với Match thường.
+
+- Trong [match.html](./match.html), **Ca phục chế** dùng hai tranh canvas ngoại tuyến: Đồi chiều và Cánh buồm. Pha màu cho mảng khuyết rồi chấm để mở thanh so bản vá/tranh gốc. Điểm được tính riêng với Match thường.
+
 - Bản làm việc ngày 16/12/2026 gồm [index.html](./index.html) cho pha màu tự do và [match.html](./match.html) cho Match. Hai file chứa cả giao diện và JavaScript. [match/index.html](./match/index.html) chuyển người chơi sang cùng bản Match, giữ tham số URL và fragment.
 - Trong Match, kéo dao từ khay lên ô màu đích hoặc xuống các lọ để so trực tiếp màu đang pha. Thả tay sẽ giữ dao và màu sơn tại điểm thả. Khi đầu dao ra ngoài khay, thao tác kéo tạm dừng khuấy cho tới khi trở vào.
 - Trong Match, người chơi có thể nhập màu đích bằng HEX. Khi trộn đủ, nút chấm điểm được bật. Thẻ kết quả chỉ xuất hiện sau khi bấm nút. Khi chỉnh luồng này, tìm hàm `revealResult` và trình xử lý click của `doneBtn` trong `match.html`.
@@ -17,6 +21,8 @@ Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hi�
 - Trong [match.html](./match.html), **Cứu màu pha sai** mở từ hàng chọn mùa. Mỗi đề có sẵn hỗn hợp 2 giọt và một màu đích tạo từ đúng 3 giọt bổ sung. Hoàn tác trả lại giọt, Chơi lại giữ đề, Màn tiếp tạo đề cứu mới. Điểm cứu màu được hiển thị riêng, ngoài bảng xếp hạng Match thường.
 - Trong [match.html](./match.html), thẻ mục tiêu `#mTarget` có nút **Gợi ý** (`#hintBtn`, thanh thông báo `#hintMsg`, cấu hình `CONFIG.match.hint: true`). Khi bấm, `computeBestHint()` / `showHint()` tính màu sơn cần thêm để tăng độ khớp (hỗ trợ cả Match thường — kể cả gợi ý `Bỏ một nửa + thêm màu` khi cần — lẫn tìm tổ hợp tối ưu trong số giọt còn lại của **Cứu màu pha sai**), phát sáng lọ sơn gợi ý (`.jar.hint`) kèm chuông nhẹ (`hintSound`). Tự xóa gợi ý khi thêm sơn, Hoàn tác, Xóa bàn, Bỏ nửa, đổi màn hoặc chấm điểm.
 - Giới hạn số lượng màu đã được bỏ ở chế độ tự do và Match thường: trong [index.html](./index.html) đặt `CONFIG.maxDistinctColors: 0` (chọn bao nhiêu màu khác nhau tùy ý, thanh `#jars` cuộn ngang gọn); trong [match.html](./match.html) đặt `CONFIG.match.maxDabs: 0` (thả không giới hạn phần sơn ở Match thường, riêng chế độ **Cứu màu pha sai** vẫn giữ `rescueLimit = 3`).
+- Cả [index.html](./index.html) và [match.html](./match.html) đều có nút bật/tắt bóng phần trộn màu (`#glossBtn` ở góc phải trên `#dishBox`, cấu hình `CONFIG.mixGlossToggle` / `CONFIG.match.mixGlossToggle`, lưu chung qua `localStorage` khóa `cm_mix_gloss`). Khi tắt bóng (`renderer.setGloss(false)`), khay trộn bỏ bóng đổ nền (`sa`), đổ sáng/phản chiếu 3D (`lightPx`), viền tối (`ed`) và bóng khung `#dish` (`.no-gloss`) để hiển thị màu pha phẳng đúng sắc độ thực; dữ liệu nét khuấy vẫn được giữ nguyên khi bật lại.
+- Cả [index.html](./index.html) và [match.html](./match.html) đều có nút **Sửa lại** (`#editBtn`, cấu hình `CONFIG.editAfterDone` / `CONFIG.match.editAfterDone`, nhãn 15 ngôn ngữ `EDIT_LABELS`) sau khi làm xong: trong [match.html](./match.html), bấm `✏️ Sửa lại` (`editCurrentMix`) mở khóa bàn pha ngay trên mảng sơn hiện tại (giữ nguyên sơn trên khay, số giọt và lịch sử Hoàn tác; tương thích Match thường, HEX tự chọn, **Cứu màu pha sai**, **Ca phục chế** và **Một hỗn hợp, ba đích**); trong [index.html](./index.html), bấm `✏️ Sửa lại` (`onEditMix`) quay lại màn hình chọn màu mà vẫn giữ nguyên bộ màu gốc và công thức `state.sel` / `state.selOrder` vừa pha.
 - Bảng xếp hạng dùng API cùng máy chủ tại `/api/match-ranking`. File HTML có thể mở trực tiếp để chơi offline. Khi kiểm tra bảng điểm nhiều người, cần dùng máy chủ có API.
 - Workspace hiện không có `src/`, `server/`, `package.json` hoặc `dist/`. Các lượt trước từng dùng cấu trúc Vite đó. Nếu source module được đưa trở lại, ghi rõ file nào là nguồn chỉnh sửa và lệnh nào tạo lại HTML.
 
@@ -88,3 +94,41 @@ Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hi�
 
 - Điều chỉnh tư thế dao lúc thả và lúc cầm lại trên ô màu đích trong `match.html`.
 - Đã giữ tọa độ, góc lưỡi và lớp màu sau khi thả. Đã kiểm tra trên Brave bằng chuột và cảm ứng giả lập: thả trên ô màu, chờ, cầm lại và thả trong khay. Tọa độ giữ nguyên trong sai số dưới 0,01 px ở khay, màu trên ô mẫu vẫn hiện rõ.
+
+**2026-12-16 02:07 UTC+7 · Antigravity · Đã xong · Thêm nút bật tắt bóng của phần trộn màu**
+
+- Phạm vi và thay đổi thực tế —
+  - [index.html](./index.html) và [match.html](./match.html):
+    - Thêm cờ `CONFIG.mixGlossToggle: true` (`index.html`) / `CONFIG.match.mixGlossToggle: true` (`match.html`) và bảng dịch 15 ngôn ngữ `GLOSS_LABELS` (tiếng Việt: `✨ Bóng` / `○ Tắt bóng`).
+    - Đặt nút bật/tắt `#glossBtn` vào góc phải trên của `#dishBox` (ở `index.html`, tự trượt xuống góc dưới phải khi `#nameCard.show` xuất hiện để không bị che; `document.addEventListener("pointerdown")` bỏ qua `button` nên bấm nút không kích hoạt kéo dao).
+    - Thêm `gloss` và `setGloss(on)` vào `createRenderer`: khi bật (`true`) giữ nguyên đồ họa impasto 3D (`lightPx`, bóng đổ `sa`, viền tối `ed`); khi tắt (`false`) bỏ qua tính gradient độ cao, bóng đổ trên nền giấy, đổ sáng/phản chiếu 3D và viền tối để vẽ màu phẳng đúng sắc độ thực `(cr, cg, cb)`, đồng thời gắn `.no-gloss` cho `#dish` (bỏ đổ bóng khung kính ở `match.html`, giữ viền 1px). Khi đổi trạng thái, gọi `cancelSettle()`, `field.paperFill = true` và `field.markFull()` để vẽ lại ngay mà không mất nét sơn đang pha.
+    - Lưu đồng bộ giữa 2 trang qua `store.set("cm_mix_gloss", mixGloss)` (mặc định `true`), cập nhật nhãn nút trong `applyLang()`. Giữ nguyên luồng `doneBtn` / `revealResult`, `rescueLimit = 3`, `computeBestHint`, Auto-Mix và phần kéo/giữ dao của Codex.
+- Kiểm tra — Chạy script Node kiểm tra cả [index.html](./index.html) (`309.2 KB`, `10485` dòng) và [match.html](./match.html) (`405.3 KB`, `13353` dòng): xác nhận không có `<script src>` / `<link href>` / `type="module"`, cú pháp JS nội tuyến hợp lệ (`new Function`), đủ toàn bộ biểu tượng `#glossBtn` / `GLOSS_LABELS` / `cm_mix_gloss` / `setGloss` / `applyMixGloss` / `no-gloss`, và còn nguyên `startAutoMix`, `maxDistinctColors: 0`, `maxDabs: 0`, `rescueLimit = 3`, `computeBestHint`, `tipFrom`, `pointer.parked`. Chưa chạy thao tác bấm trực tiếp trên trình duyệt thật.
+- Bàn giao — Đã hoàn tất. Có thể ẩn nút này nếu cần bằng cách đặt `mixGlossToggle: false` trong `CONFIG` (`index.html`) hoặc `CONFIG.match` (`match.html`).
+
+**2026-12-16 02:49 UTC+7 · Codex · Đã xong · Ca phục chế**
+
+- Phạm vi: thêm tranh khuyết, chấm bản vá và thanh so sánh tranh gốc trong `match.html`. Dùng lại bàn pha và giữ điểm phục chế riêng.
+- Đã tích hợp hai tranh vẽ trên canvas, mỗi đề có công thức pha được từ bảng hiện tại. Sau khi chấm, thanh trượt chuyển phần khuyết giữa màu đã pha và màu gốc. Đã kiểm tra luồng offline.
+- Kiểm tra trên Brave: khung 375 × 780, cả hai tranh, công thức đạt 100%, màu pha sai, hai đầu và điểm giữa của thanh trượt. Chơi lại giữ tranh và màu đích; màn tiếp đổi tranh; trở về đúng đề Match thường, bộ đếm xếp hạng giữ nguyên. Ở 780 × 500 đã kiểm tra chú thích, khay trộn và hàng sơn không chồng lên nhau.
+- Bàn giao: hoàn tất. Các hàm chính là `createRestoration` (tạo màu), `drawRestoration` (vẽ tranh và lớp vá), `renderRestoration` (trạng thái chơi/chấm).
+
+**2026-12-16 02:57 UTC+7 · Antigravity · Đã xong · Thêm nút sửa lại sau khi làm xong**
+
+- Phạm vi và thay đổi thực tế —
+  - [match.html](./match.html):
+    - Thêm cờ `CONFIG.match.editAfterDone: true`, bảng dịch 15 ngôn ngữ `EDIT_LABELS` (tiếng Việt: `Sửa lại`), CSS cân đối cho 3 nút sau khi chấm điểm (`#editBtn`, `#retryBtn`, `#nextBtn`, co chữ `13.5px` ở `<= 420px`), và nút `<button id="editBtn">` trước `#retryBtn` trong `#controls`.
+    - Thêm `editCurrentMix()` trong `createMatchScreen` và quản lý `revealFxTimer` trong `hideResult()` / `revealResult()` (tránh hiệu ứng/âm thanh trễ `720ms` bật lên sau khi người chơi đã bấm Sửa lại; gọi `updateButtonsState()` ngay khi `busy` kết thúc để mở khóa `#editBtn`).
+    - Khi bấm `✏️ Sửa lại`: mở khóa khay pha (`hideResult()`), giữ nguyên sơn trên canvas, `state.counts`, `state.totalDabs`, `state.meanRGB`, `state.stirP` và stack Hoàn tác `history` (khác với `🔁 Làm lại` xóa trắng khay). Hỗ trợ đầy đủ cả 5 chế độ: Match thường, HEX tự chọn, **Cứu màu pha sai** (có thể Hoàn tác để đổi lại giọt), **Ca phục chế** (ẩn thanh so sánh tranh và bố cục lại khay mà không mất mảng sơn) và **Một hỗn hợp, ba đích** của Codex (xóa điểm chặng hiện tại `chain.scores.length = chain.leg` để chỉnh rồi chấm lại).
+  - [index.html](./index.html):
+    - Thêm cờ `CONFIG.editAfterDone: true`, `EDIT_LABELS`, nút `#editBtn` (`✏️ Sửa lại`) xuất hiện cạnh `#washBtn` sau khi `reveal()` (chỉ ở chế độ pha tự do `autoReveal`).
+    - Khi bấm `✏️ Sửa lại`: gọi `onEditMix()` quay về `#selScreen` mà không gọi `rollBase()` và không xóa `state.sel` / `state.selOrder`, giúp người chơi tăng/giảm phần sơn ngay trên công thức vừa pha.
+- Kiểm tra — Chạy script Node kiểm tra cả [index.html](./index.html) (`310.3 KB`, `10527` dòng) và [match.html](./match.html) (`421.9 KB`, `13671` dòng): xác nhận không có tài nguyên ngoài / `type="module"`, cú pháp JS nội tuyến hợp lệ (`new Function`), đủ toàn bộ biểu tượng mới (`#editBtn`, `EDIT_LABELS`, `editAfterDone`, `editCurrentMix`, `onEditMix`, `revealFxTimer`) và toàn bộ tính năng hiện có của cả hai agent (`glossBtn`, `startAutoMix`, `computeBestHint`, `rescueLimit = 3`, `renderRestoration`, `chain.scores`, `pointer.parked`) đều nguyên vẹn. Chưa chạy thao tác bấm trực tiếp trên trình duyệt thật.
+- Bàn giao — Đã hoàn tất. Có thể ẩn nút này nếu cần bằng cách đặt `editAfterDone: false` trong `CONFIG` (`index.html`) hoặc `CONFIG.match` (`match.html`).
+
+**2026-12-16 02:54 UTC+7 · Codex · Đã xong · Một hỗn hợp, ba đích**
+
+- Phạm vi: chế độ Match trong `match.html`, giữ sơn giữa ba lần chấm, cho xem ba đích, điểm từng chặng và điểm chung. Đang tích hợp với Bỏ một nửa và Hoàn tác.
+- Đã thêm chuỗi có công thức tích lũy, ba ô mục tiêu, điểm mỗi đích và trung bình cuối chuỗi. Sang chặng giữ trường sơn thật, tỉ lệ sơn và lượng còn lại; Chơi lại cả chuỗi giữ nguyên bộ đích. Đã kiểm tra offline.
+- Kiểm tra hồi quy trên Brave ở 375 × 780: với lượt bốc lọ đầu tiên mỗi lần, pha 1 giọt lọ thứ nhất + 1 giọt lọ thứ hai, thêm 2 giọt lọ thứ ba ở đích hai, bỏ một nửa rồi thêm 2 giọt lọ thứ tư ở đích ba. Kết quả 100% cả ba chặng và trung bình 100,0%. Đã thử mang hỗn hợp sai sang chặng sau, hoàn tác tại ranh giới chặng, chơi lại cùng đề, tạo chuỗi mới và trở về đích thường; bộ đếm xếp hạng thường giữ nguyên.
+- Bàn giao: hoàn tất. `createChain` sinh ba đích, `renderChain` hiển thị tiến độ, nhánh `chain` trong `slideRound` chuyển chặng ngay trên khay hiện có.
