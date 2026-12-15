@@ -1,0 +1,90 @@
+# Bàn giao dự án Color Mix
+
+Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hiện tại** và các mục mới nhất trong **Nhật ký bàn giao** trước khi sửa code.
+
+## Cách cập nhật mỗi lần sửa code
+
+1. Trước khi sửa, thêm một mục **Đang làm** ở cuối nhật ký. Ghi giờ Việt Nam (UTC+7), tên hoặc mã phiên của mình, mục tiêu và file hoặc hàm sẽ sửa. Nếu agent kia đang sửa cùng file HTML, ghi rõ phần mình phụ trách để tránh ghi đè.
+2. Ngay sau mỗi lần sửa có ý nghĩa, cập nhật mục của mình trong cùng lượt làm việc. Ghi thay đổi thực tế, kết quả kiểm tra và phần còn lại. Nếu chưa kiểm tra, ghi rõ. Khi xong, đổi trạng thái thành **Đã xong**. Nếu cần người khác tiếp quản, dùng **Cần tiếp nối** và ghi bước tiếp theo cụ thể.
+3. Đọc lại bản mới nhất trên đĩa trước khi ghi. Chỉ sửa mục của mình và những dòng trạng thái chung bị ảnh hưởng. Giữ lịch sử của agent kia. Khi đường dẫn, cách chạy hoặc hành vi game thay đổi, cập nhật cả **Trạng thái hiện tại**.
+
+## Trạng thái hiện tại
+
+- Bản làm việc ngày 16/12/2026 gồm [index.html](./index.html) cho pha màu tự do và [match.html](./match.html) cho Match. Hai file chứa cả giao diện và JavaScript. [match/index.html](./match/index.html) chuyển người chơi sang cùng bản Match, giữ tham số URL và fragment.
+- Trong Match, kéo dao từ khay lên ô màu đích hoặc xuống các lọ để so trực tiếp màu đang pha. Thả tay sẽ giữ dao và màu sơn tại điểm thả. Khi đầu dao ra ngoài khay, thao tác kéo tạm dừng khuấy cho tới khi trở vào.
+- Trong Match, người chơi có thể nhập màu đích bằng HEX. Khi trộn đủ, nút chấm điểm được bật. Thẻ kết quả chỉ xuất hiện sau khi bấm nút. Khi chỉnh luồng này, tìm hàm `revealResult` và trình xử lý click của `doneBtn` trong `match.html`.
+- Cả [index.html](./index.html) và [match.html](./match.html) đều có nút **Trộn tự động** (`#autoMixBtn`, điều khiển bởi `startAutoMix` / `cancelAutoMix`, cấu hình qua `CONFIG.autoMix` và `CONFIG.match.autoMix`). Nút này tự xoay dao trộn sơn trên canvas cho đến khi `stirP = 1`; trong `index.html` sau đó sẽ mở thẻ kết quả (`reveal`), còn trong `match.html` chỉ làm mượt màu và bật nút `halfBtn` / `doneBtn` (không tự mở thẻ kết quả). Tự động hủy nếu người chơi chạm kéo thủ công, thêm màu hoặc bấm Hoàn tác / Xóa.
+- Trong [match.html](./match.html), **Cứu màu pha sai** mở từ hàng chọn mùa. Mỗi đề có sẵn hỗn hợp 2 giọt và một màu đích tạo từ đúng 3 giọt bổ sung. Hoàn tác trả lại giọt, Chơi lại giữ đề, Màn tiếp tạo đề cứu mới. Điểm cứu màu được hiển thị riêng, ngoài bảng xếp hạng Match thường.
+- Trong [match.html](./match.html), thẻ mục tiêu `#mTarget` có nút **Gợi ý** (`#hintBtn`, thanh thông báo `#hintMsg`, cấu hình `CONFIG.match.hint: true`). Khi bấm, `computeBestHint()` / `showHint()` tính màu sơn cần thêm để tăng độ khớp (hỗ trợ cả Match thường — kể cả gợi ý `Bỏ một nửa + thêm màu` khi cần — lẫn tìm tổ hợp tối ưu trong số giọt còn lại của **Cứu màu pha sai**), phát sáng lọ sơn gợi ý (`.jar.hint`) kèm chuông nhẹ (`hintSound`). Tự xóa gợi ý khi thêm sơn, Hoàn tác, Xóa bàn, Bỏ nửa, đổi màn hoặc chấm điểm.
+- Giới hạn số lượng màu đã được bỏ ở chế độ tự do và Match thường: trong [index.html](./index.html) đặt `CONFIG.maxDistinctColors: 0` (chọn bao nhiêu màu khác nhau tùy ý, thanh `#jars` cuộn ngang gọn); trong [match.html](./match.html) đặt `CONFIG.match.maxDabs: 0` (thả không giới hạn phần sơn ở Match thường, riêng chế độ **Cứu màu pha sai** vẫn giữ `rescueLimit = 3`).
+- Bảng xếp hạng dùng API cùng máy chủ tại `/api/match-ranking`. File HTML có thể mở trực tiếp để chơi offline. Khi kiểm tra bảng điểm nhiều người, cần dùng máy chủ có API.
+- Workspace hiện không có `src/`, `server/`, `package.json` hoặc `dist/`. Các lượt trước từng dùng cấu trúc Vite đó. Nếu source module được đưa trở lại, ghi rõ file nào là nguồn chỉnh sửa và lệnh nào tạo lại HTML.
+
+## Nhật ký bàn giao
+
+**2026-12-16 01:35 UTC+7 · Codex · Đã xong · Khởi tạo bàn giao**
+
+- Đã đối chiếu ba file HTML hiện có. Hai liên kết Match trong trang chính cùng trỏ tới `./match.html`. Đã xác nhận trang Match chứa phần nhập HEX, lời gọi API xếp hạng và chỗ gọi `revealResult()` từ nút chấm điểm.
+- Lượt tích hợp trước đã thử trộn, chấm điểm và pha lại trên trình duyệt với bản Vite và bản HTML trong `dist/` lúc đó. Lượt lập báo cáo này chỉ đọc mã trong snapshot hiện tại, chưa chạy lại các thao tác chơi.
+- Lượt này chỉ thêm `AGENTS.md`. Khi tiếp nhận một thay đổi mới, thêm mục theo mẫu dưới đây.
+
+**2026-12-16 01:36 UTC+7 · Antigravity · Đã xong · Đọc bàn giao và ghi nhận tiến độ chuyển sang bản thuần HTML**
+
+- Phạm vi và thay đổi thực tế — Đã đọc `AGENTS.md` và đối chiếu trạng thái hiện tại. Ở lượt trước (01:34), Antigravity đã xuất bản không minify từ cấu trúc Vite/src (gồm phần Colormixing, Colormatching và các tích hợp sẵn trong workspace như `matchTools` / nhập HEX / API `/api/match-ranking`) thành 2 file thuần HTML chạy offline tại [index.html](./index.html) (`:root` dòng 12, `CONFIG` dòng 2542) và [match.html](./match.html) (`:root` dòng 12, `CONFIG` dòng 3072), giữ nguyên [match/index.html](./match/index.html), và dọn bỏ `node_modules/`, `package.json`, `package-lock.json`, `vite.config.js`, `src/`, `dist/`, `server/`, `test/` theo yêu cầu chỉ giữ bản HTML thuần.
+- Kiểm tra — Đã kiểm tra tự động bằng Node đối với cả `index.html` và `match.html` ở thư mục gốc: xác nhận không còn `<script src>` / `<link href>` / `type="module"`, CSS và JS đã nhúng nội tuyến và vượt qua kiểm tra cú pháp (`new Function`). Trước khi dọn `src/`, đã kiểm thử logic pha màu trừ sáng, sinh đề 4 mùa và giải ngược HEX trong Node. Chưa chạy kiểm thử thao tác trực tiếp trên trình duyệt với bản HTML sau khi đưa ra thư mục gốc.
+- Bàn giao — Đã hoàn tất cập nhật sổ bàn giao; các lượt sửa code tiếp theo sẽ tuân thủ quy trình ghi mục **Đang làm** trước khi sửa và cập nhật **Đã xong** / **Cần tiếp nối** ngay sau khi sửa.
+
+**2026-12-16 01:40 UTC+7 · Antigravity · Đã xong · Thêm tính năng mix tự động (Auto-Mix)**
+
+- Phạm vi và thay đổi thực tế —
+  - [index.html](./index.html): thêm cờ `CONFIG.autoMix: true`, nhãn 15 ngôn ngữ `AUTO_MIX_LABELS`, CSS cho `#autoMixBtn` (có xoay icon `.amIco`), nút `#autoMixBtn` trong `#controls`, cùng `startAutoMix()` / `cancelAutoMix()` trong `createMixScreen`. Trước đây phải kéo chuột/tay thủ công trên canvas để tăng `stirP` lên 1; nay có thể bấm `🌀 Trộn tự động` để dao tự khuấy theo quỹ đạo xoắn/số 8 qua vùng sơn thực tế (`field2.smudge`, `knife2.state.ov`, âm thanh ASMR) rồi tự mở thẻ tên màu (`reveal`). Chạm canvas hoặc bấm chọn màu khác sẽ hủy khuấy tự động ngay lập tức.
+  - [match.html](./match.html): thêm cờ `CONFIG.match.autoMix: true`, `AUTO_MIX_LABELS`, CSS gọn cho 5 nút `#controls` (tương thích màn hình hẹp `<= 420px`), nút biểu tượng `#autoMixBtn` (`🌀`) sau `#washBtn`, cùng `startAutoMix()` / `cancelAutoMix()` trong `createMatchScreen`. Khi bấm sẽ lưu snapshot Undo, tự khuấy sơn tới `stirP = 1`, gọi `renderer2.startSettle` để làm mịn màu và mở khóa `#halfBtn` / `#doneBtn` (không tự gọi `revealResult`). Hủy sạch khi kéo thủ công, thả thêm màu, Undo, Xóa bàn hoặc đổi mùa.
+- Kiểm tra — Chạy script Node kiểm tra cả `index.html` (`304.3 KB`) và `match.html` (`380.2 KB`): xác nhận không có thẻ `<script src>` / `<link href>` / `type="module"`, cú pháp JS nội tuyến hợp lệ (`new Function`), tồn tại `#autoMixBtn`, `startAutoMix`, `cancelAutoMix`, và xác nhận `startAutoMix` trong `match.html` không gọi `revealResult`. Chưa chạy thao tác bấm trực tiếp trên trình duyệt thật.
+- Bàn giao — Đã hoàn tất. Nếu cần kiểm thử trực quan chuyển động dao và bố cục nút trên màn hình điện thoại, có thể mở trực tiếp `index.html` và `match.html` trên trình duyệt.
+
+### Mẫu mục mới
+
+**YYYY-MM-DD HH:mm UTC+7 · Tên agent hoặc mã phiên · Đang làm / Đã xong / Cần tiếp nối · Mục tiêu**
+
+- Phạm vi và thay đổi thực tế — file, hàm, hành vi trước và sau.
+- Kiểm tra — lệnh hoặc thao tác đã chạy, kết quả quan sát được.
+- Bàn giao — phần còn lại, người phụ trách nếu đã biết, hoặc “Đã hoàn tất”.
+
+**2026-12-16 01:40 UTC+7 · Codex · Đã xong · Cứu màu pha sai**
+
+- Phạm vi: chế độ Match trong `match.html`, gồm đề có lời giải 3 giọt, giới hạn lượt thêm sơn và thẻ điểm trước/sau. Các điểm tích hợp chính là generateRescue, newRound, updateCounts, addPaint và revealResult.
+- Đã thêm công thức sinh đề từ hỗn hợp 2 giọt + 3 giọt sửa, bộ đếm, giới hạn thêm sơn và so sánh điểm. Chơi lại giữ đề; Màn tiếp tạo đề cứu mới. Đã kiểm tra trên Brave với bản sao HTML offline, giao diện tiếng Việt, khung 375 × 780.
+- Kiểm tra hồi quy: vào Cứu màu, thêm rồi hoàn tác để nhận lại 3/3 giọt; bấm liên tiếp 4 lần thì chỉ nhận 3. Dùng công thức đã biết và Trộn tự động, thẻ kết quả vẫn ẩn tới lúc bấm Chấm điểm. Quan sát **93% → 100%**, số lượt Match thường giữ nguyên. Đã thử Chơi lại, Màn tiếp và trở về đúng màu đích của Match thường. Trình duyệt không báo lỗi JavaScript.
+- Bàn giao: hoàn tất. Thay đổi giới hạn lượt ở `rescueLimit` trong `createMatchScreen`; khi sửa Auto-Mix hoặc Undo, thử lại quy trình trên.
+
+**2026-12-16 01:44 UTC+7 · Antigravity · Đã xong · Bỏ giới hạn số lượng màu được chọn / thả**
+
+- Phạm vi và thay đổi thực tế —
+  - [index.html](./index.html): đổi `CONFIG.maxDistinctColors` từ `4` sang `0` (không giới hạn), cập nhật `onJarClick` chỉ chặn khi `CONFIG.maxDistinctColors > 0`, cập nhật `randBtn` vẫn chọn ngẫu nhiên 2–4 màu khi không giới hạn, cho thanh `#jars` cuộn ngang mượt (`overflow-x: auto; justify-content: safe center; flex: 0 0 54px`), và giới hạn sàn `field2.dabScale >= 0.42` trong `startMix` để pha nhiều màu không làm giọt bị thu quá nhỏ.
+  - [match.html](./match.html): đổi `CONFIG.match.maxDabs` từ `10` sang `0` (không giới hạn) và cập nhật `addPaint` chỉ kiểm tra `maxDabs` khi `CONFIG.match.maxDabs > 0`. Giữ nguyên giới hạn 3 giọt (`rescueLimit = 3`) của chế độ **Cứu màu pha sai** do Codex vừa hoàn thiện.
+- Kiểm tra — Chạy script Node kiểm tra cả `index.html` (`304.5 KB`) và `match.html` (`384.9 KB`): xác nhận không còn thẻ `<script src>` / `<link href>` / `type="module"`, cú pháp JS nội tuyến hợp lệ (`new Function`), `maxDistinctColors: 0`, `maxDabs: 0` và `rescueLimit = 3` nguyên vẹn. Chưa chạy kiểm thử tương tác trực tiếp trên trình duyệt thật.
+- Bàn giao — Đã hoàn tất. Nếu muốn đặt lại giới hạn số màu khác nhau (`index.html`) hoặc số giọt tối đa (`match.html`), chỉ cần sửa số dương cho `CONFIG.maxDistinctColors` hoặc `CONFIG.match.maxDabs`.
+
+**2026-12-16 01:49 UTC+7 · Antigravity · Đã xong · Thêm nút gợi ý màu cần pha thêm trong Match**
+
+- Phạm vi và thay đổi thực tế — [match.html](./match.html):
+  - Thêm cờ `CONFIG.match.hint: true`, bảng dịch 15 ngôn ngữ `HINT_LABELS`, âm thanh `hintSound()` trong `createAudioEngine`, CSS cho `#hintBtn`, thanh `#hintMsg` và hiệu ứng phát sáng `.jar.hint` / `#halfBtn.hint` / `#doneBtn.hint`.
+  - Gắn nút `💡 Gợi ý` (`#hintBtn`) vào bên phải thẻ `#mTarget` (không làm chật hàng 5 nút `#controls` trên màn hình hẹp) và thanh `#hintMsg` ngay dưới `#mTarget`.
+  - Thêm `computeBestHint()`, `showHint()`, `clearHint()`, `applyHintMark()` trong `createMatchScreen`:
+    - Nếu bàn trống: gợi ý màu khởi đầu gần đích nhất.
+    - Ở Match thường: thử cộng `+1` giọt cho cả 9 màu; nếu tăng độ khớp thì báo tên màu + mức tăng `%` và làm phát sáng lọ màu tương ứng. Nếu đã đạt 100% thì nhắc bấm Chấm điểm (`#doneBtn.hint`). Nếu cộng trực tiếp không cải thiện, tự thử `Bỏ một nửa + thêm 1 màu` và gợi ý khi có cải thiện rõ.
+    - Ở chế độ **Cứu màu pha sai**: duyệt tổ hợp tối ưu trong số giọt còn lại (`dropsLeft() <= 3`) để gợi ý màu tiếp theo dẫn đúng về đích, giữ nguyên `rescueLimit = 3`.
+    - Tự xóa gợi ý (`clearHint()`) khi thêm sơn, Hoàn tác, Xóa bàn, Bỏ một nửa, qua màn mới hoặc chấm điểm; giữ nguyên luồng `doneBtn` / `revealResult` và phần kéo dao so màu của Codex.
+- Kiểm tra — Chạy script Node kiểm tra [match.html](./match.html) (`400.4 KB`, `13236` dòng): xác nhận không có tài nguyên ngoài / `type="module"`, cú pháp JS hợp lệ (`new Function`), toàn bộ biểu tượng Hint + `rescueLimit = 3` + `tipFrom` (Codex) nguyên vẹn; chạy mô phỏng thuật toán gợi ý trong Node (`Vàng 41%` so với đích `Vàng + Coban` → gợi ý chính xác `Coban` nâng lên `100%`). Chưa chạy thao tác bấm trực tiếp trên trình duyệt thật.
+- Bàn giao — Đã hoàn tất. Có thể bật/tắt nút gợi ý bằng `CONFIG.match.hint` trong `match.html`.
+
+**2026-12-16 01:47 UTC+7 · Codex · Đã xong · Đưa dao lên ô màu đích**
+
+- Sửa giới hạn tọa độ lưỡi dao và xử lý kéo ra/vào canvas trong `match.html`. Agent kia đang làm nút gợi ý trong thẻ mục tiêu.
+- Đã cho đầu dao bám vị trí chuột/ngón tay khi qua mép khay, hiển thị màu pha trên lưỡi khi so bên ngoài. Tạm dừng tính khuấy khi rời khay và đặt lại điểm bắt đầu khi quay vào. Đã thử trên trình duyệt.
+- Kiểm tra — Brave với chuột (1100 px) và sự kiện cảm ứng giả lập (375 px): kéo từ khay qua ô đích, xuống lọ màu, quay lên rồi trở vào khay. Đầu dao trùng điểm so trong sai số dưới 2 px; lớp sơn đục khi so, số giọt giữ nguyên, thẻ kết quả vẫn ẩn. Đã hoàn tất.
+
+**2026-12-16 01:50 UTC+7 · Codex · Đã xong · Giữ dao tại điểm thả trong Match**
+
+- Điều chỉnh tư thế dao lúc thả và lúc cầm lại trên ô màu đích trong `match.html`.
+- Đã giữ tọa độ, góc lưỡi và lớp màu sau khi thả. Đã kiểm tra trên Brave bằng chuột và cảm ứng giả lập: thả trên ô màu, chờ, cầm lại và thả trong khay. Tọa độ giữ nguyên trong sai số dưới 0,01 px ở khay, màu trên ô mẫu vẫn hiện rõ.
