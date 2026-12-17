@@ -116,12 +116,40 @@
 }
 
 #mSeasonRow { flex-wrap: wrap; }
+#mSeasonRow:has(#matchTools[open]) { z-index: 60; }
+#matchTools summary { cursor: pointer; list-style: none; }
+#matchTools summary::-webkit-details-marker { display: none; }
+#matchTools summary::after { content: "▾"; margin-inline-start: 5px; }
+#matchTools[open] summary::after { content: "▴"; }
+#matchToolList {
+  position: absolute;
+  inset: calc(100% + 5px) auto auto 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(94vw, 32rem);
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid #ded8ce;
+  border-radius: 14px;
+  background: var(--surface, white);
+  box-shadow: 0 4px 14px #30282024;
+}
 #app.rescuing :is(#myQBtn,#mSeasonBtn,#photoPickBtn,#shareChallengeBtn) { display: none; }
 #app.restoring :is(#mSeasonBtn,#myQBtn,#photoPickBtn,#shareChallengeBtn,#rescueToggle,#mTarget), #app.rescuing #restoreToggle { display:none; }
 #restorePanel:not([hidden]) { display:grid; gap:5px; justify-items:center; flex:none; font-size:13px; }
+#restoreSteps { display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; font-size:12px; font-weight:800; }
+#restoreSteps .rStep { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:99px; background:#f5f0e8; color:#5b5248; }
+#restoreSteps .rStep[aria-current="step"] { outline:2px solid var(--ink); color:var(--ink); }
+#restoreSteps .rStep i { width:12px; height:12px; border-radius:50%; border:1px solid #0003; }
 #restoreArt { width:min(100%,600px,72vh); height:auto; max-height:22vh; border-radius:5px; box-shadow:0 0 0 2px #b6a48c; }
+.restoreTools { display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; }
 #restoreCompare:not([hidden]) { display:flex; align-items:center; gap:8px; }
 #restoreCompare input { width:clamp(70px,28vw,150px); accent-color:#856847; }
+#restoreSaveBtn { font-size:12px; padding:5px 11px; }
 #restoreCaption { text-align:center; }
 #app.restoring #rkBox { display:none; }
 @media (max-height:620px) {

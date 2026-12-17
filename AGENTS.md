@@ -22,7 +22,7 @@ Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hi�
 
 - **Một hỗn hợp, ba đích** trong [match.html](./match.html) hiển thị trước ba màu. Sang đích tiếp giữ nguyên hỗn hợp thực tế, kể cả khi pha lệch. Người chơi được thêm sơn hoặc bỏ một nửa; điểm chuỗi là trung bình ba lần chấm và được tính riêng với Match thường.
 
-- Trong [match.html](./match.html), **Ca phục chế** dùng hai tranh canvas ngoại tuyến: Đồi chiều và Cánh buồm. Pha màu cho mảng khuyết rồi chấm để mở thanh so bản vá/tranh gốc. Điểm được tính riêng với Match thường.
+- Trong [match.html](./match.html), **Ca phục chế** dùng năm tranh canvas ngoại tuyến (*Đồi chiều, Cánh buồm, Tĩnh vật gốm, Cửa sổ thu, Đêm trăng biển*). Mỗi tranh có 2 mảng khuyết liên tiếp (mảng 1 giữ màu người chơi vừa pha khi sang mảng 2), chấm xong mở thanh so Bản vá (trái) / Tranh gốc (phải) và nút tải tranh PNG kèm chữ ký + điểm trung bình. Điểm được tính riêng với Match thường.
 
 - Bản làm việc ngày 16/12/2026 gồm [index.html](./index.html) cho pha màu tự do và [match.html](./match.html) cho Match. Hai file chứa cả giao diện và JavaScript. [match/index.html](./match/index.html) chuyển người chơi sang cùng bản Match, giữ tham số URL và fragment.
 - Trong Pha tự do và Match, dao giữ tại điểm thả cả trong lẫn ngoài khay. Trong Match, kéo dao từ khay lên ô màu đích hoặc xuống các lọ để so trực tiếp màu đang pha. Thả tay sẽ giữ dao và màu sơn tại điểm thả. Khi đầu dao ra ngoài khay, thao tác kéo tạm dừng khuấy cho tới khi trở vào.
@@ -353,17 +353,69 @@ Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hi�
   - Brave headless trên `file://index.html` và `file://match.html`: **0 lỗi console**, có `.bulkBar` và đủ 9 lọ sơn.
 - Bàn giao — Đã hoàn tất. Chưa `git commit`/`push`.
 
+**2026-12-18 01:27 UTC+7 · Antigravity · Đã xong · Mở rộng Xưởng phục chế (5 tranh, vá 2 mảng liên tiếp, tải ảnh PNG có chữ ký)**
+
+- Phạm vi và thay đổi thực tế —
+  - [js/match-logic.js](./js/match-logic.js): mở rộng `drawRestoration` lên 5 bức tranh (*Đồi chiều, Cánh buồm, Tĩnh vật gốm, Cửa sổ thu, Đêm trăng biển*), mỗi tranh có 2 mảng khuyết tách biệt (`patches[0]`, `patches[1]`), mảng 1 giữ nguyên màu vừa vá khi chuyển sang mảng 2; sửa hướng thanh so sánh Bản vá (trái) / Tranh gốc (phải); thêm `exportRestorationPng` xuất ảnh PNG kèm 2 ô màu đã vá, tên người chơi và điểm trung bình.
+  - [js/match.js](./js/match.js): nâng `createRestorationRound` tạo 2 mảng khác biệt rõ (`deltaE >= 12`) trên 5 tranh; hỗ trợ vá 2 mảng liên tiếp (`step = 0 → 1`), sửa `editCurrentMix`, `slideRound`, `updateControls`, cho phép nhấc lại con dao đang thả trên `#restoreArt`, và nối nút `#restoreSaveBtn`.
+  - [match.html](./match.html) & [css/match.css](./css/match.css): thêm thanh tiến độ mảng (`#restoreSteps`) và nút `💾 Tải tranh PNG` (`#restoreSaveBtn`) trong `#restorePanel`.
+  - [index.html](./index.html) & [match.html](./match.html): tăng `?v=20261218e`.
+  - [test.js](./test.js): cập nhật test `createRestorationRound` kiểm tra đủ 5 tranh và 2 mảng đạt `isPerfectRecipe === true`.
+- Kiểm tra —
+  - `node test.js`: **14 passed, 0 failed**.
+  - Brave headless trên `file://index.html` và `file://match.html`: **0 lỗi console**, dựng đủ 9 lọ sơn.
+- Bàn giao — Đã hoàn tất. Chưa `git commit`/`push`.
+
 **2026-12-18 01:39 UTC+7 · Codex · Đã xong · Tổng hợp BXH trong Players**
 
 - Phạm vi: di trú MatchScores sang Players, lưu lịch sử và chống trùng trong Apps Script, mã vòng ổn định và kiểm thử.
 - Đã thêm Players, đối soát khi setup, điểm kiểm tra sau mỗi lô và quay vòng tab lịch sử ở ngưỡng 20.000. Giữ cách tính của bản cũ với lịch sử thực tế thiếu tiêu đề: dòng đầu vẫn lưu nguyên và mã lượt được giữ để chống trùng.
-- Kiểm tra: 14/14 test đạt, gồm gửi lại sau khi ghi dở và nhận diện mã trong kho lưu trữ. Đã triển khai phiên bản 5 trên URL /exec hiện tại. Lần đối soát trực tiếp lúc 01:46 xác nhận 1.505 người chơi khớp với 9.685 dòng lịch sử. API trả đủ 50 hạng.
+- Kiểm tra: 14/14 test đạt, gồm gửi lại sau khi ghi dở và nhận diện mã trong kho lưu trữ. Đã triển khai phiên bản 5 trên URL /exec hiện tại. Lần đối soát trực tiếp lúc 01:46 xác nhận 1.505 người chơi khớp với 9.685 dòng lịch sử. API trả đủ 50 hạng. Phần mã phía game đã push.
 
 **2026-12-18 01:49 UTC+7 · Codex · Đã xong · Xuất bản chống trùng và thử chấm lại trên Pages**
 
 - Chỉ đưa thay đổi BXH lên main. Kiểm tra trên Pages bằng một lượt Match thường, chấm lại cùng màu đích rồi đối chiếu số vòng và tổng điểm.
+- Đã push phần BXH riêng; bổ sung đọc trạng thái đã chấm trước khi ghi điểm tốt nhất để tab mở từ trước nhận đúng trạng thái.
 - Đã kiểm tra bản a3570db trên Pages bằng Brave. Lần đầu 2%, sửa màu chấm lại 57%, tải lại chấm 24%, rồi chấm từ tab mở sẵn. Cả ba lần chấm lại giữ tổng 2 điểm / 1 vòng, đã xác nhận trong Players. Bản xuất bản vượt qua 14/14 kiểm thử.
+
+**2026-12-18 02:00 UTC+7 · Codex · Đã xong · Sửa mục 4 của audit BXH**
+
+- Sửa bộ đếm theo phút trong Apps Script, thông báo chờ đồng bộ trong Match và kiểm thử thời gian giả lập.
+- Bản local đếm tối đa 12 lần gửi/người/phút cố định trong khóa ghi. Hết hạn game tự gửi lại các lượt còn chờ. Kiểm tra 14/14 đạt, gồm sát ranh phút và 24 lần gửi cách 30 giây. Brave với API giả lập hiện thông báo riêng và gửi lại thành công. Chưa triển khai Apps Script hoặc Pages.
+
+**2026-12-18 02:08 UTC+7 · Codex · Đã xong · Favicon Color Mix**
+
+- Đã gắn favicon.ico vào cả ba trang HTML. Đã kiểm tra đường dẫn tương đối, giải mã đủ bảy kích thước 16–256 px và chạy bộ kiểm thử (14/14 đạt).
+
+**2026-12-18 02:12 UTC+7 · Codex · Đã xong · Logo ba dao trộn màu**
+
+- Đã thay hình ba giọt sơn bằng ba dao trộn có lưỡi phủ sơn san hô, vàng và xanh ngọc. Đã giải mã đủ bảy kích thước ICO và xem trực tiếp bản 16 px.
 
 **2026-12-18 02:13 UTC+7 · Codex · Đã xong · Xuất bản favicon ba dao**
 
 - Đã push aaca79e. Trên Pages, index.html và match.html cùng trả favicon.ico đúng SHA-256 của file đã push. Brave đã lưu bitmap favicon 32 px cho từng trang.
+
+**2026-12-18 02:18 UTC+7 · Codex · Đã xong · Chỉnh lời hướng dẫn cho người chơi**
+
+- Chỉnh nội dung Đố bạn và công cụ lấy màu ảnh dùng chung trong js/match-logic.js và js/modals.js.
+- Đổi tên thành “Lấy màu từ ảnh”, bỏ chú thích tài khoản/máy chủ và chạy offline ở cả tiếng Việt và tiếng Anh. Brave đã mở và kiểm tra hộp lấy màu ở cả hai trang cùng hộp Đố bạn ở Match. 14/14 kiểm thử đạt. Chưa push.
+
+**2026-12-18 02:20 UTC+7 · Codex · Đã xong · Nhận xét sau khi pha**
+
+- Thêm nhận xét vào kết quả Pha tự do và các chế độ Match trong js/mix.js và js/match.js.
+- Match chọn lời khen/góp ý theo độ khớp; Pha tự do nhận xét sắc trầm, dịu hoặc nổi bật. Có bản Việt và Anh. Đã chơi thử hai trang trên Brave, quan sát lời nhận xét sau khi hoàn thành; bộ kiểm thử 14/14 đạt. Chưa push.
+
+**2026-12-18 02:22 UTC+7 · Codex · Đã xong · Thêm lời bình dí dỏm**
+
+- Mở rộng lời bình Match và Pha tự do trong js/match.js và js/mix.js.
+- Match có 8 câu/mức điểm, Pha tự do có 6 câu/nhóm sắc độ, cho cả Việt và Anh. Kiểm tra số câu riêng biệt ở từng nhóm và 14/14 kiểm thử đạt. Chưa push.
+
+**2026-12-18 02:24 UTC+7 · Codex · Đã xong · Thu gọn công cụ Match**
+
+- Gom sáu công cụ vào một nút, giữ bộ chọn mùa bên ngoài và kiểm tra thao tác trên màn hình hẹp.
+- Sáu nút nằm trong Công cụ, tự đóng sau khi chọn. Brave đã thử mở bằng Enter, đóng bằng Escape, mở từng hộp và vào/thoát từng chế độ ở 375 và 1100 px. 14/14 kiểm thử đạt. Chưa push.
+
+**2026-12-18 02:26 UTC+7 · Codex · Đã xong · Đổi nhãn nút Match**
+
+- Đổi tên nút thu gọn thành “Chế độ chơi” trong match.html và js/match.js.
+- Đã kiểm tra nhãn mới và sáu lựa chọn trên Brave ở 375 và 1100 px. Bộ kiểm thử đạt 14/14. Chưa push.

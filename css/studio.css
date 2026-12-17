@@ -61,3 +61,5 @@ header .pill { min-height:32px; }
   width:var(--sample-size); height:var(--sample-size);
   border-radius:12px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);
 }
+
+.colorResult .resultComment { margin-top: 3px; font-size: 13px; line-height: 1.25; }

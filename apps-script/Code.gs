@@ -224,21 +224,19 @@ function serveRanking(data) {
     } catch (err) {
       console.error('cache read failed:', err);
     }
-  } else {
-    // Per-token write rate limit (60s window in script cache).
-    try {
-      const rlKey = 'rl_' + mine;
-      const hits = Number(cache.get(rlKey) || 0) + 1;
-      if (hits > MAX_WRITES_PER_MIN) return rankingReply({ error: 'Too many requests' });
-      cache.put(rlKey, String(hits), 60);
-    } catch (err) {
-      console.error('rate limit check failed:', err);
-    }
   }
 
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(10000);
+    if (isWrite) {
+      const now = Date.now();
+      const rlKey = 'rl_' + mine + '_' + Math.floor(now / 60000);
+      const hits = Number(cache.get(rlKey) || 0);
+      const retryAfter = 60 - Math.floor((now % 60000) / 1000);
+      if (hits >= MAX_WRITES_PER_MIN) return rankingReply({ error: 'Too many requests', retryAfter });
+      cache.put(rlKey, String(hits + 1), retryAfter);
+    }
     const bookId = PropertiesService.getScriptProperties().getProperty('rankingBook');
     if (!bookId) throw Error('Missing rankingBook property; run setupRanking()');
     const book = SpreadsheetApp.openById(bookId);

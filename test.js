@@ -233,9 +233,16 @@ test("Extracted round generators (Rescue, Restoration, Chain) produce 100% valid
   assert.equal(totalDrops, 5, "Rescue target is initial 2 + 3 drops");
   assert.equal(CM.isPerfectRecipe(rescue.rgb, rescue.rec, paints), true);
 
-  const restoration = CM.createRestorationRound(paints, 1);
-  assert.equal(restoration.scene, 1);
-  assert.equal(CM.isPerfectRecipe(restoration.rgb, restoration.rec, paints), true);
+  for (let scene = 0; scene < 5; scene++) {
+    const restoration = CM.createRestorationRound(paints, scene);
+    assert.equal(restoration.scene, scene);
+    assert.equal(restoration.patches.length, 2, `Scene ${scene} should have 2 patches`);
+    assert.equal(CM.isPerfectRecipe(restoration.patches[0].rgb, restoration.patches[0].rec, paints), true);
+    assert.equal(CM.isPerfectRecipe(restoration.patches[1].rgb, restoration.patches[1].rec, paints), true);
+    assert.equal(CM.isPerfectRecipe(restoration.rgb, restoration.rec, paints), true);
+    restoration.step = 1;
+    assert.equal(restoration.hex, restoration.patches[1].hex);
+  }
 
   const chain = CM.createChainRound(paints);
   assert.equal(chain.targets.length, 3);
@@ -407,9 +414,10 @@ test("apps-script/Code.gs: migrate and verify Players, archive logs, recover int
   };
 
   const propsMap = new Map();
+  let now = 120000;
   const gsCtx = vm.createContext({
     console: { log() {}, error: (...args) => loggedErrors.push(args.join(" ")) },
-    Date,
+    Date: class extends Date { static now() { return now; } },
     Math,
     JSON,
     Number,
@@ -520,12 +528,17 @@ test("apps-script/Code.gs: migrate and verify Players, archive logs, recover int
 
   // Rate limit check (> 12 writes in 60s window)
   const spamToken = hex32(999);
-  let limited = null;
-  for (let i = 0; i < 15; i++) {
-    const res = post({ token: spamToken, name: "Bot", scores: [{ id: hex32(2000 + i), pct: 50 }] });
-    if (res.error) { limited = res; break; }
+  const burst = { token: spamToken, name: "Bot", scores: [] };
+  for (let i = 0; i < 12; i++) assert.ok(post(burst).items);
+  assert.equal(post(burst).retryAfter, 60);
+  now += 59999;
+  assert.equal(post(burst).retryAfter, 1);
+  now++;
+  assert.ok(post(burst).items);
+  for (let i = 0; i < 24; i++) {
+    now += 30000;
+    assert.ok(post(burst).items, "Writes every 30 seconds must remain available");
   }
-  assert.equal(limited && limited.error, "Too many requests");
 
   // A pre-migration score must remain idempotent, even after the ledger rotates.
   for (let i = rows.length; i <= 20000; i++) rows.push([new Date(),oldKey,'\u200BExisting','','']);

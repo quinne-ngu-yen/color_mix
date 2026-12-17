@@ -1,6 +1,93 @@
 (function (CM) {
   "use strict";
 
+  const MATCH_COMMENTS = {
+    vi: [
+      [
+        "Chuẩn từng giọt!",
+        "Hai màu khớp hệt nhau!",
+        "Ủa, ai cho màu mẫu soi gương ở đây vậy?",
+        "Định góp ý một câu mà soi mãi chẳng ra lỗi.",
+        "Xin chữ ký lên cán dao được không ạ?",
+        "Cho hỏi màu nào là mẫu? Hỏi thật đấy.",
+        "Xin phép cất kính lúp. Khớp rồi!",
+        "Pha thế này thì ban giám khảo biết bắt bẻ gì đây?"
+      ],
+      [
+        "Tinh mắt đấy, chỉ lệch chút thôi!",
+        "Suýt trùng màu rồi!",
+        "Đẹp lắm. Cái giọt cuối hơi thích gây chú ý thôi.",
+        "Mới liếc thì giống, nhìn lâu thì… cũng gần lắm rồi.",
+        "Tôi đã định cho điểm tuyệt đối. Rồi tôi đeo kính.",
+        "Màu mẫu vừa phải nhìn lại bảng tên của mình.",
+        "Xích lại một tẹo là hai màu mặc đồ đôi được rồi.",
+        "Khen thật lòng nhé. Còn tí xíu kia để mai khen nốt."
+      ],
+      [
+        "Đúng hướng rồi, thử chỉnh từng giọt nhé.",
+        "Khá gần rồi! So hai màu thêm lần nữa nhé.",
+        "Cùng họ màu đấy. Chắc ngồi khác mâm.",
+        "Nhận ra nét gia đình rồi. Giọt nào giống bên ngoại thế?",
+        "Màu mẫu gật đầu chào. Có quen, chưa thân.",
+        "Đúng phố rồi đấy, tìm thêm số nhà nhé.",
+        "Hai màu có hẹn. Một bên đến nhầm quán.",
+        "Cho hai màu đứng sát lại xem bên nào cần đổi áo."
+      ],
+      [
+        "Màu còn lệch khá xa. Thử so từng lọ với màu đích nhé.",
+        "Chưa trúng màu rồi! Nhìn lại tỉ lệ từng màu nhé.",
+        "Đẹp nha. Đề cho màu gì ấy nhỉ?",
+        "Nếu đề là màu bên này thì mình thắng đậm.",
+        "Màu mẫu nhắn: “Ủa, mình có hẹn mà?”",
+        "Tác phẩm rất có chính kiến. Đề bài cũng vậy.",
+        "Màu này xứng đáng có đề riêng. Đề này thì hơi khó nhận họ.",
+        "Xin chúc mừng, bạn vừa tìm được màu cho vòng khác!"
+      ]
+    ],
+    en: [
+      [
+        "Spot on, down to the last drop!",
+        "The two shades match perfectly!",
+        "Which one is the sample again? Seriously.",
+        "I brought a magnifier. Waste of a trip.",
+        "Could you sign my palette knife?",
+        "Oh good, the swatch has found its twin.",
+        "I had a whole critique ready. There goes that.",
+        "Even the judge ran out of nitpicks."
+      ],
+      [
+        "Sharp eye! Just a shade off.",
+        "So close to a perfect match!",
+        "Lovely. That last drop does like attention.",
+        "I nearly gave it full marks. Then I put my glasses on.",
+        "The sample just checked its own name tag.",
+        "One tiny adjustment and they can swap outfits.",
+        "Almost twins. I can spot the mischievous one.",
+        "I’ll save the last bit of applause for the last drop."
+      ],
+      [
+        "Getting close. Try adjusting one drop at a time.",
+        "Nearly there! Compare the two shades again.",
+        "Family resemblance. Different table at the reunion.",
+        "Right street. Now for the house number.",
+        "They’ve met, but they’re not on first-name terms.",
+        "The swatches had a date. One got the café wrong.",
+        "These two could pass for cousins.",
+        "Hold them together. Who needs a change of outfit?"
+      ],
+      [
+        "Still a way off. Compare each paint with the target.",
+        "Missed the shade this time. Take another look at the proportions.",
+        "Gorgeous. Remind me what the target was?",
+        "A clear winner for a completely different target.",
+        "The sample called. It thought you had plans.",
+        "An independent artistic vision. Very independent.",
+        "This shade deserves a challenge of its own.",
+        "Keep that one for a different round!"
+      ]
+    ]
+  };
+
   const {
     BASE_PAINTS,
     JAR_ORDER,
@@ -59,7 +146,8 @@
     playPerfectFx,
     playTargetSheen,
     wipeTargetSwatch,
-    drawRestoration
+    drawRestoration,
+    exportRestorationPng
   } = CM;
 
   const RECIPE_LABELS = {
@@ -81,13 +169,32 @@
     tr: ["{n} damla fazla", "{n} damla eksik"]
   };
 
+  const RESTORE_SCENE_COUNT = 5;
   function createRestorationRound(paints, scene) {
-    const first = JAR_ORDER[Math.floor(Math.random() * JAR_ORDER.length)];
-    const rest = JAR_ORDER.filter((i) => i !== first);
-    const second = rest[Math.floor(Math.random() * rest.length)];
-    const rec = { [first]: 1, [second]: 1 + Math.floor(Math.random() * 3) };
-    const rgb = mixColors(rec, paints);
-    return { scene, rgb, rec, hex: toHex(rgb) };
+    const makePatch = () => {
+      const first = JAR_ORDER[Math.floor(Math.random() * JAR_ORDER.length)];
+      const rest = JAR_ORDER.filter((i) => i !== first);
+      const second = rest[Math.floor(Math.random() * rest.length)];
+      const rec = { [first]: 1, [second]: 1 + Math.floor(Math.random() * 3) };
+      const rgb = mixColors(rec, paints);
+      return { rgb, rec, hex: toHex(rgb).toUpperCase() };
+    };
+    const p0 = makePatch();
+    let p1 = makePatch();
+    for (let i = 0; i < 16 && deltaE(p0.rgb, p1.rgb) < 12; i++) {
+      p1 = makePatch();
+    }
+    const patches = [p0, p1];
+    return {
+      scene: ((scene % RESTORE_SCENE_COUNT) + RESTORE_SCENE_COUNT) % RESTORE_SCENE_COUNT,
+      step: 0,
+      patches,
+      repairs: [],
+      scores: [],
+      get rgb() { return this.patches[this.step].rgb; },
+      get rec() { return this.patches[this.step].rec; },
+      get hex() { return this.patches[this.step].hex; }
+    };
   }
 
   function createChainRound(paints) {
@@ -376,28 +483,35 @@
     const rescueText = () => rescueLabels[getLang2()] || rescueLabels.en;
     const restoreToggle = document.getElementById("restoreToggle");
     const restorePanel = document.getElementById("restorePanel");
+    const restoreSteps = document.getElementById("restoreSteps");
     const artwork = document.getElementById("restoreArt");
     const comparison = document.getElementById("restoreCompare");
+    const restoreSaveBtn = document.getElementById("restoreSaveBtn");
     const divider = comparison.querySelector("input");
     let restoration = null;
     const restoreCopy = {
-      vi: ["Ca phục chế","Pha màu để vá phần tranh bị khuyết.","Bản vá","Tranh gốc","Đồi chiều","Cánh buồm"],
-      en: ["Art restoration","Mix the missing patch from the surrounding colors.","Your repair","Original","Evening hills","The sail"],
-      ja: ["絵画修復","周囲の色を見て欠けた部分を補おう。","修復後","原画","夕暮れの丘","帆"],
-      zh: ["画作修复","参照周围颜色调配缺块。","补色","原画","暮色山丘","船帆"],
-      zht: ["畫作修復","參照周圍顏色調配缺塊。","補色","原畫","暮色山丘","船帆"],
-      ko: ["그림 복원","주변 색을 보고 빈 곳을 채우세요.","복원","원본","저녁 언덕","돛"],
-      es: ["Restaurar un cuadro","Mezcla el color que falta mirando alrededor.","Tu parche","Original","Colinas al ocaso","La vela"],
-      pt: ["Restaurar um quadro","Misture a cor que falta observando o entorno.","Reparo","Original","Colinas ao entardecer","A vela"],
-      fr: ["Restauration","Retrouvez la couleur de la partie manquante.","Retouche","Original","Collines du soir","La voile"],
-      de: ["Bildrestaurierung","Mische den Farbton der fehlenden Stelle.","Reparatur","Original","Abendhügel","Das Segel"],
-      it: ["Restauro","Ricrea il colore della parte mancante.","Ritocco","Originale","Colline al tramonto","La vela"],
-      ru: ["Реставрация","Подберите цвет утраченного фрагмента.","Заплата","Оригинал","Вечерние холмы","Парус"],
-      id: ["Restorasi lukisan","Campur warna bagian yang hilang.","Tambalan","Asli","Bukit senja","Layar"],
-      th: ["ซ่อมภาพวาด","ผสมสีเติมส่วนที่ขาดหายไป","สีที่ซ่อม","ต้นฉบับ","เนินเขายามเย็น","ใบเรือ"],
-      tr: ["Tablo onarımı","Çevresine bakarak eksik kısmın rengini karıştır.","Onarım","Özgün","Akşam tepeleri","Yelken"]
+      vi: ["Ca phục chế","Pha màu để vá phần tranh bị khuyết.","Bản vá","Tranh gốc","Đồi chiều","Cánh buồm","Tĩnh vật gốm","Cửa sổ thu","Đêm trăng biển","Mảng","Mảng tiếp","Tải tranh PNG","Tranh mới"],
+      en: ["Art restoration","Mix the missing patch from the surrounding colors.","Your repair","Original","Evening hills","The sail","Ceramic still life","Autumn window","Moonlit sea","Patch","Next patch","Save PNG","New painting"],
+      ja: ["絵画修復","周囲の色を見て欠けた部分を補おう。","修復後","原画","夕暮れの丘","帆","陶器の静物","秋の窓辺","月夜の海","箇所","次の箇所","PNG保存","新しい絵"],
+      zh: ["画作修复","参照周围颜色调配缺块。","补色","原画","暮色山丘","船帆","静物陶罐","秋日窗景","月夜海面","缺块","下一块","保存PNG","新画作"],
+      zht: ["畫作修復","參照周圍顏色調配缺塊。","補色","原畫","暮色山丘","船帆","靜物陶罐","秋日窗景","月夜海面","缺塊","下一塊","儲存PNG","新畫作"],
+      ko: ["그림 복원","주변 색을 보고 빈 곳을 채우세요.","복원","원본","저녁 언덕","돛","도자기 정물","가을 창가","달밤의 바다","부분","다음 부분","PNG 저장","새 그림"],
+      es: ["Restaurar un cuadro","Mezcla el color que falta mirando alrededor.","Tu parche","Original","Colinas al ocaso","La vela","Bodegón cerámico","Ventana de otoño","Mar bajo la luna","Parte","Siguiente parte","Guardar PNG","Nuevo cuadro"],
+      pt: ["Restaurar um quadro","Misture a cor que falta observando o entorno.","Reparo","Original","Colinas ao entardecer","A vela","Natureza-morta","Janela de outono","Mar ao luar","Parte","Próxima parte","Salvar PNG","Nova pintura"],
+      fr: ["Restauration","Retrouvez la couleur de la partie manquante.","Retouche","Original","Collines du soir","La voile","Nature morte","Fenêtre d'automne","Mer au clair de lune","Zone","Zone suivante","Enregistrer PNG","Nouveau tableau"],
+      de: ["Bildrestaurierung","Mische den Farbton der fehlenden Stelle.","Reparatur","Original","Abendhügel","Das Segel","Keramik-Stillleben","Herbstfenster","Mondmeer","Stelle","Nächste Stelle","PNG speichern","Neues Bild"],
+      it: ["Restauro","Ricrea il colore della parte mancante.","Ritocco","Originale","Colline al tramonto","La vela","Natura morta","Finestra d'autunno","Mare al chiaro di luna","Parte","Parte successiva","Salva PNG","Nuovo quadro"],
+      ru: ["Реставрация","Подберите цвет утраченного фрагмента.","Заплата","Оригинал","Вечерние холмы","Парус","Керамика","Осеннее окно","Лунное море","Фрагмент","Следующий фрагмент","Скачать PNG","Новая картина"],
+      id: ["Restorasi lukisan","Campur warna bagian yang hilang.","Tambalan","Asli","Bukit senja","Layar","Vas keramik","Jendela musim gugur","Laut purnama","Bagian","Bagian berikut","Simpan PNG","Lukisan baru"],
+      th: ["ซ่อมภาพวาด","ผสมสีเติมส่วนที่ขาดหายไป","สีที่ซ่อม","ต้นฉบับ","เนินเขายามเย็น","ใบเรือ","เครื่องปั้นดินเผา","หน้าต่างฤดูใบไม้ร่วง","ทะเลคืนจันทร์","จุดที่","จุดถัดไป","บันทึก PNG","ภาพใหม่"],
+      tr: ["Tablo onarımı","Çevresine bakarak eksik kısmın rengini karıştır.","Onarım","Özgün","Akşam tepeleri","Yelken","Seramik natürmort","Sonbahar penceresi","Mehtaplı deniz","Bölüm","Sonraki bölüm","PNG kaydet","Yeni tablo"]
     };
     const createRestoration = (scene) => createRestorationRound(state2.paints, scene);
+    function matchComment(pct) {
+      const tier = pct === 100 ? 0 : pct >= 90 ? 1 : pct >= 70 ? 2 : 3;
+      const lines = (MATCH_COMMENTS[getLang2()] || MATCH_COMMENTS.en)[tier];
+      return lines[state2.current.seed % lines.length];
+    }
     function renderRestoration() {
       const words = restoreCopy[getLang2()] || restoreCopy.en;
       restoreToggle.textContent = restoration ? "↩ " + rescueText()[1] : "🖼 " + words[0];
@@ -405,23 +519,68 @@
       restorePanel.hidden = !restoration;
       if (!restoration) return;
       const title = words[4 + restoration.scene];
+      const patchLbl = words[9] || "Patch";
+      const saveLbl = words[11] || "Save PNG";
       artwork.setAttribute("aria-label", title + " · " + words[0]);
+      if (restoreSteps) {
+        restoreSteps.innerHTML = [0, 1].map((i) => {
+          const sc = restoration.scores[i];
+          const dotHex = restoration.repairs[i] || (sc != null ? restoration.patches[i].hex : "");
+          const dot = dotHex ? `<i style="background:${dotHex}"></i>` : "";
+          return `<span class="rStep" aria-current="${i === restoration.step ? "step" : "false"}">${dot}${esc(patchLbl)} ${i + 1}/2${sc == null ? "" : " · " + sc + "%"}</span>`;
+        }).join("");
+      }
       const scored = state2.revealed;
       const mix = scored ? state2.current.rgb : null;
+      const finishedAll = scored && restoration.step === 1 && restoration.scores.length >= 2;
       comparison.hidden = !scored;
       comparison.firstElementChild.textContent = words[2];
       comparison.lastElementChild.textContent = words[3];
       divider.setAttribute("aria-label", words[2] + " / " + words[3]);
-      document.getElementById("restoreCaption").textContent = title + " · " +
-        (scored ? mt2("match") + " " + scoreOf(restoration.rgb, mix).pct + "%" : words[1]);
+      if (restoreSaveBtn) {
+        restoreSaveBtn.hidden = !finishedAll;
+        restoreSaveBtn.textContent = "💾 " + saveLbl;
+      }
+      let capText;
+      if (finishedAll) {
+        const avg = Math.round((restoration.scores[0] + restoration.scores[1]) / 2);
+        capText = `${title} · ${mt2("avg")} ${avg}%`;
+      } else if (scored) {
+        capText = `${title} · ${patchLbl} ${restoration.step + 1}/2 · ${mt2("match")} ${scoreOf(restoration.rgb, mix).pct}%`;
+      } else {
+        capText = `${title} · ${patchLbl} ${restoration.step + 1}/2 · ${words[1]}`;
+      }
+      if (scored) {
+        const pct = finishedAll ? (restoration.scores[0] + restoration.scores[1]) / 2 : restoration.scores[restoration.step];
+        capText += " · " + matchComment(pct);
+      }
+      document.getElementById("restoreCaption").textContent = capText;
       drawRestoration(artwork, restoration, scored ? toHex(mix) : null, Number(divider.value));
     }
     divider.addEventListener("input", renderRestoration);
+    if (restoreSaveBtn) {
+      restoreSaveBtn.addEventListener("click", () => {
+        if (!restoration || restoration.scores.length < 2) return;
+        const lang = getLang2();
+        const words = restoreCopy[lang] || restoreCopy.en;
+        const title = words[4 + restoration.scene];
+        const avgPct = Math.round((restoration.scores[0] + restoration.scores[1]) / 2);
+        const savedPlayer = store.get("cm_match_player", null);
+        exportRestorationPng({
+          work: restoration,
+          title,
+          avgPct,
+          playerName: savedPlayer && savedPlayer.name ? savedPlayer.name : "",
+          lang
+        });
+        audio2.stickyClick(0.35);
+      });
+    }
     restoreToggle.addEventListener("click", () => {
-      if (busy || pendingDrops || rescue) return;
+      if (busy || pendingDrops || rescue || chain) return;
       cancelAutoMix();
       pointer.down = false;
-      restoration = restoration ? null : createRestoration(Math.floor(Math.random()*2));
+      restoration = restoration ? null : createRestoration(Math.floor(Math.random() * RESTORE_SCENE_COUNT));
       appEl.classList.toggle("restoring", !!restoration);
       newRound();
     });
@@ -459,6 +618,10 @@
       if (chain.scores.length === 3) {
         const avg = chain.scores.reduce((sum, score) => sum + score, 0) / 3;
         chainProgress.append(mt2("avg") + " " + avg.toFixed(1) + "%");
+      }
+      if (state2.revealed && chain.scores[chain.leg] != null) {
+        const pct = chain.scores.length === 3 ? chain.scores.reduce((a, b) => a + b, 0) / 3 : chain.scores[chain.leg];
+        chainProgress.append(" · " + matchComment(pct));
       }
     }
     chainToggle.addEventListener("click", () => {
@@ -751,6 +914,10 @@
     });
     function updateControls() {
       const locked = state2.revealed;
+      if (locked && !chain && !restoration) {
+        const comment = resEl.querySelector(".resultComment");
+        if (comment) comment.textContent = matchComment(scoreOf(getTarget().rgb, state2.current.rgb).pct);
+      }
       renderReferenceRecipe();
       appEl.classList.toggle("locked", locked);
       washBtn.textContent = "🗑";
@@ -770,7 +937,12 @@
         editBtn.classList.toggle("hide", !locked || CONFIG.match.editAfterDone === false);
       }
       retryBtn.textContent = chain ? chainText()[2] : mt2("again");
-      nextBtn.textContent = chain && chain.leg === 2 ? chainText()[3] : mt2("next");
+      const restoreWords = restoreCopy[getLang2()] || restoreCopy.en;
+      nextBtn.textContent = chain && chain.leg === 2
+        ? chainText()[3]
+        : restoration
+          ? (restoration.step === 0 ? (restoreWords[10] || "Next patch") : (restoreWords[12] || "New painting"))
+          : mt2("next");
       undoBtn.classList.toggle("hide", locked);
       washBtn.classList.toggle("hide", locked || !!chain);
       halfBtn.classList.toggle("hide", locked || !!rescue);
@@ -981,6 +1153,8 @@
       }
       hideResult();
       if (restoration) {
+        if (restoration.scores.length > restoration.step) restoration.scores.length = restoration.step;
+        if (restoration.repairs.length > restoration.step) restoration.repairs.length = restoration.step;
         renderRestoration();
         layoutCanvas2();
       } else {
@@ -1010,6 +1184,8 @@
         return;
       }
       if (restoration) {
+        restoration.scores[restoration.step] = sc.pct;
+        restoration.repairs[restoration.step] = mine;
         divider.value = 50;
         renderRestoration();
         audio2.starSound(sc.pct >= 90 ? 2 : sc.pct >= 70 ? 1 : 0);
@@ -1025,7 +1201,7 @@
       };
       const half = (h) => `<div class="half${lum(h) > 0.72 ? " lt" : ""}" style="background:${h}"></div>`;
       const info = (hex, rgb) => `<div><div class="resultName">${nameOf(rgb)[lang2]}</div><button type="button" class="resultHex" data-copy="${hex}">${hex} ⧉</button></div>`;
-      resEl.innerHTML = `<div class="duo">${half(T0.hex)}<div class="half slot"><i class="fill" style="background:${mine}"></i></div></div><div class="duoInfo">${info(T0.hex, T0.rgb)}${info(mine, state2.current.rgb)}</div><div class="later"><div class="pl">${mt2("match")}</div><div class="pct"><span id="mPct">0</span><small>%</small></div><div><span id="mAdded">${mt2("added")}</span></div></div>`;
+      resEl.innerHTML = `<div class="duo">${half(T0.hex)}<div class="half slot"><i class="fill" style="background:${mine}"></i></div></div><div class="duoInfo">${info(T0.hex, T0.rgb)}${info(mine, state2.current.rgb)}</div><div class="later"><div class="pl">${mt2("match")}</div><div class="pct"><span id="mPct">0</span><small>%</small></div><div class="resultComment"></div><div><span id="mAdded">${mt2("added")}</span></div></div>`;
       if (rescue) {
         const [,,,before,after] = rescueText();
         resEl.querySelector(".pl").textContent = before + " " + rescue.before + "% → " + after;
@@ -1119,6 +1295,21 @@
     }
     function slideRound(advanceStage) {
       if (busy || pendingDrops) return;
+      if (restoration) {
+        if (!state2.revealed) return;
+        if (advanceStage && restoration.step === 0) {
+          restoration.step = 1;
+          newRound();
+          return;
+        }
+        if (!advanceStage) {
+          restoration.step = 0;
+          restoration.repairs = [];
+          restoration.scores = [];
+          newRound();
+          return;
+        }
+      }
       if (chain) {
         if (!state2.revealed) return;
         if (advanceStage && chain.leg < 2) {
@@ -1144,7 +1335,7 @@
       dishBoxEl.style.transform = "translateX(-115%) rotate(-5deg)";
       dishBoxEl.style.opacity = ".4";
       setTimeout(() => {
-        if (advanceStage && restoration) restoration = createRestoration(1 - restoration.scene);
+        if (advanceStage && restoration) restoration = createRestoration((restoration.scene + 1) % RESTORE_SCENE_COUNT);
         else if (advanceStage && rescue) rescue = generateRescue();
         else if (advanceStage) onNextStage();
         resEl.classList.remove("leave");
@@ -1262,8 +1453,10 @@
     nextBtn.addEventListener("click", () => slideRound(true));
     document.addEventListener("pointerdown", (e) => {
       if (pointer.down || state2.revealed || busy) return;
-      if ((e.target.closest("#mTarget") && !(pointer.parked && e.target.closest(".sq"))) || e.target.closest(
-        "dialog, button, input, #restorePanel, a, .ov, header, #mSeasonRow, #sselPop, #hintMsg, #mRes, #cfMenu, #abOv, #palSheet, #langMenu"
+      if ((e.target.closest("#mTarget") && !(pointer.parked && e.target.closest(".sq"))) ||
+          (e.target.closest("#restorePanel") && !(pointer.parked && e.target.closest("#restoreArt"))) ||
+          e.target.closest(
+        "dialog, button, input, a, .ov, header, #mSeasonRow, #sselPop, #hintMsg, #mRes, #cfMenu, #abOv, #palSheet, #langMenu"
       )) {
         return;
       }
@@ -1725,7 +1918,24 @@
     aboutData: MATCH_ABOUT,
     appName: CONFIG.match.appName
   });
+  const toolsMenu = document.getElementById("matchTools");
+  const toolsSummary = toolsMenu.querySelector("summary");
+  function closeTools() {
+    if (toolsMenu.contains(document.activeElement)) toolsSummary.focus();
+    toolsMenu.open = false;
+  }
+  document.getElementById("matchToolList").addEventListener("click", e => {
+    if (e.target.closest("button")) closeTools();
+  }, true);
+  document.addEventListener("pointerdown", e => {
+    if (toolsMenu.open && !toolsMenu.contains(e.target)) closeTools();
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && toolsMenu.open) closeTools();
+  });
   function applyLang() {
+    const modeLabels = {vi:"Chế độ chơi", en:"Game modes", ja:"ゲームモード", zh:"游戏模式", zht:"遊戲模式", ko:"게임 모드", es:"Modos de juego", pt:"Modos de jogo", fr:"Modes de jeu", de:"Spielmodi", it:"Modalità di gioco", ru:"Режимы игры", id:"Mode permainan", th:"โหมดเกม", tr:"Oyun modları"};
+    document.getElementById("matchToolsLabel").textContent = modeLabels[lang] || modeLabels.en;
     document.documentElement.lang = lang === "zht" ? "zh-Hant" : lang;
     document.title = CONFIG.match.appName;
     document.querySelectorAll(".modeNav").forEach(nav => {

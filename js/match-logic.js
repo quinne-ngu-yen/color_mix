@@ -796,7 +796,7 @@
     vi: {
       btn: "Đố bạn",
       title: "Tạo link đố bạn",
-      sub: "Gửi link này để bạn bè pha đúng màu của bạn (không cần tài khoản hay máy chủ).",
+      sub: "Gửi liên kết để thách bạn bè pha màu này.",
       fromLbl: "Tên người đố (tuỳ chọn)",
       fromPh: "VD: Minh",
       msgLbl: "Lời nhắn (tuỳ chọn)",
@@ -811,7 +811,7 @@
     en: {
       btn: "Challenge",
       title: "Create challenge link",
-      sub: "Share this link so friends mix your exact color (zero server needed).",
+      sub: "Share the link to challenge friends to mix this color.",
       fromLbl: "Your name (optional)",
       fromPh: "e.g. Alex",
       msgLbl: "Message (optional)",
@@ -982,7 +982,6 @@
     onPlayCustomHex,
     onShareCustomHex
   }) {
-    const rowEl = document.getElementById("mSeasonRow");
     const ovEl = document.getElementById("myQOv");
     const titleEl = document.getElementById("mqTitle");
     const swEl = document.getElementById("mqSw");
@@ -994,12 +993,7 @@
     const shareBtn = document.getElementById("mqShare");
     const goBtn = document.getElementById("mqGo");
     const q = (key) => (CUSTOM_HEX_STRINGS[getLang2()] || CUSTOM_HEX_STRINGS.en)[key];
-    const triggerBtn = document.createElement("button");
-    triggerBtn.id = "myQBtn";
-    triggerBtn.type = "button";
-    {
-      rowEl.appendChild(triggerBtn);
-    }
+    const triggerBtn = document.getElementById("myQBtn");
     let currentHex = null;
     let currentSolved = null;
     let solveTimer = 0;
@@ -1152,6 +1146,7 @@
     let sortKey = "score";
     let descending = true;
     let board = null, unavailable = false;
+    let retryTimer = null;
     const online = location.protocol !== "file:";
     wireDialog(id("rankDialog"));
     wireDialog(id("playerDialog"));
@@ -1200,6 +1195,10 @@
       const list = id("rankList");
       const focusedKey = document.activeElement?.dataset?.rankSort;
       list.replaceChildren();
+      if (retryTimer !== null) {
+        list.textContent = t2(17);
+        return;
+      }
       if (!online || unavailable || !board || !board.items.length) {
         list.textContent = !online || unavailable ? t2(15) : !board ? "…" : t2(9);
         return;
@@ -1266,6 +1265,7 @@
         return;
       }
       requests = requests.then(async () => {
+        if (retryTimer !== null) return;
         const p = player();
         const scores = p.pending.slice(0, 64);
         const send = p.name && (scores.length || p.rename);
@@ -1287,6 +1287,15 @@
           });
           if (!response.ok) throw Error();
           const result = await response.json();
+          if (result.error === "Too many requests") {
+            const seconds = Math.min(60, Math.max(1, Number(result.retryAfter) || 60));
+            retryTimer = setTimeout(() => {
+              retryTimer = null;
+              sync();
+            }, seconds * 1000);
+            drawBoard();
+            return;
+          }
           if (!Array.isArray(result.items)) throw Error();
           if (scriptUrl && send && (!Array.isArray(result.ack) ||
               !scores.every(s => result.ack.includes(s.id)))) throw Error();
@@ -1878,7 +1887,7 @@
       }
     }, 900);
   }
-  // The missing shapes sit inside a single painted region in each composition.
+  // The missing shapes sit inside distinct painted regions in each composition (2 patches per scene).
   function drawRestoration(canvas, work, repairHex, originalPercent) {
     const c = canvas.getContext("2d");
     const W = canvas.width, H = canvas.height;
@@ -1890,59 +1899,178 @@
       c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI);
       c.fillStyle = color; c.fill();
     };
-    let patch, left, right;
+    const patches = work.patches || [{ hex: work.hex }, { hex: work.hex }];
+    const step = work.step || 0;
+    const repairs = work.repairs || [];
+    const p0Color = (step > 0 && repairs[0]) ? repairs[0] : patches[0].hex;
+    const p1Color = (step > 1 && repairs[1]) ? repairs[1] : patches[1].hex;
+
+    let defs;
     if (work.scene === 0) {
+      // 0: Evening hills
       c.fillStyle = "#efdcc4"; c.fillRect(0, 0, W, H);
       disk(447, 47, 24, "#dc805c");
       shape("M0 105 Q74 68 131 94 T266 82 Q340 59 430 89 T600 67 V180 H0Z", "#adada0");
-      shape("M0 134 Q83 111 157 103 Q250 77 323 55 Q380 39 458 77 T600 110 V180 H0Z", work.hex);
-      shape("M0 149 Q108 139 210 151 T397 143 Q494 114 600 133 V180 H0Z", "#52695e");
-      shape("M0 160 Q90 149 180 168 T360 169 Q460 154 600 161 V180 H0Z", "#334c48");
-      for (const [x,y,h] of [[100,158,23],[110,157,31],[117,158,16],[492,141,15],[498,141,20]]) {
-        shape(`M${x} ${y-h}l${h/6} ${h*.68}h-2l4 ${h*.32}h-12l4 ${-h*.32}h-2Z`, "#304b43");
+      shape("M0 134 Q83 111 157 103 Q250 77 323 55 Q380 39 458 77 T600 110 V180 H0Z", p0Color);
+      shape("M0 149 Q108 139 210 151 T397 143 Q494 114 600 133 V180 H0Z", p1Color);
+      shape("M0 164 Q90 154 180 170 T360 170 Q460 158 600 164 V180 H0Z", "#334c48");
+      for (const [x, y, h] of [[100, 158, 23], [110, 157, 31], [117, 158, 16], [492, 141, 15], [498, 141, 20]]) {
+        shape(`M${x} ${y - h}l${h / 6} ${h * .68}h-2l4 ${h * .32}h-12l4 ${-h * .32}h-2Z`, "#304b43");
       }
-      patch = "M271 94l17-7 12 3 13-10 19 5 9-4 8 10-5 9 5 13-14 5-8-3-16 7-14-4-14 4-3-11-12-5Z";
-      left = 268; right = 350;
-    } else {
+      defs = [
+        { path: "M271 94l17-7 12 3 13-10 19 5 9-4 8 10-5 9 5 13-14 5-8-3-16 7-14-4-14 4-3-11-12-5Z", left: 268, right: 350 },
+        { path: "M154 148l15-5 17 4 11 9-4 11-14 5-16-4-11-9Z", left: 150, right: 201 }
+      ];
+    } else if (work.scene === 1) {
+      // 1: The sail
       c.fillStyle = "#d9dfd9"; c.fillRect(0, 0, W, H);
       disk(105, 45, 21, "#f7d5a1");
       shape("M0 113 Q65 96 102 105 Q170 82 223 106 Q302 101 364 116 Q481 83 600 110 V140 H0Z", "#93a8a4");
-      c.fillStyle = "#647e82"; c.fillRect(0,119,W,61);
-      shape("M0 153 Q73 145 149 152 T325 153 T490 152 T600 154 V180 H0Z", "#476569");
+      c.fillStyle = p1Color; c.fillRect(0, 119, W, 61);
+      shape("M0 160 Q73 153 149 159 T325 160 T490 159 T600 161 V180 H0Z", "#476569");
       shape("M303 15 L306 140 H303Z", "#634939");
-      shape("M299 22 Q266 72 192 123 Q245 115 299 127Z", work.hex);
+      shape("M299 22 Q266 72 192 123 Q245 115 299 127Z", p0Color);
       shape("M310 37 Q327 77 367 121 L310 124Z", "#eee1be");
       shape("M190 132 Q273 139 376 127 L353 143 Q279 155 214 143Z", "#584239");
       shape("M202 134 Q280 140 366 130 L362 134 Q278 144 208 138Z", "#cf9870");
       for (let i = 0; i < 19; i++) {
-        const x = (i*137)%570, y = 149+(i*11)%28;
-        c.fillStyle = "#a5b4a5"; c.fillRect(x,y,9+(i*7)%30,1);
+        const x = (i * 137) % 570, y = 149 + (i * 11) % 28;
+        c.fillStyle = "rgba(255,249,229,0.22)"; c.fillRect(x, y, 9 + (i * 7) % 30, 1);
       }
-      patch = "M258 87l9-6 7 1 5-9 8 2 4 8-2 10 3 9-8 5-8-2-10 5-9-5-8 1 4-9Z";
-      left = 249; right = 293;
+      defs = [
+        { path: "M258 87l9-6 7 1 5-9 8 2 4 8-2 10 3 9-8 5-8-2-10 5-9-5-8 1 4-9Z", left: 249, right: 293 },
+        { path: "M424 134l16-5 16 4 10 9-5 11-15 5-16-4-9-9Z", left: 421, right: 470 }
+      ];
+    } else if (work.scene === 2) {
+      // 2: Ceramic still life
+      c.fillStyle = "#efe5d5"; c.fillRect(0, 0, W, H);
+      c.fillStyle = "#e3d6c2"; c.fillRect(0, 128, W, 52);
+      shape("M75 128 H525 L560 180 H40 Z", "#d6c8b2");
+      shape("M218 42 H262 L256 60 Q290 78 286 122 Q280 148 240 150 Q200 148 194 122 Q190 78 224 60 Z", p0Color);
+      shape("M222 42 H258 V47 H222 Z", "rgba(255,255,255,0.28)");
+      shape("M352 94 H396 L392 104 Q418 114 414 136 Q408 152 374 152 Q340 152 334 136 Q330 114 356 104 Z", p1Color);
+      disk(152, 146, 14, "#c96f4b");
+      disk(174, 150, 11, "#d9a441");
+      defs = [
+        { path: "M225 84l14-5 16 4 9 12-4 13-14 6-16-4-9-12Z", left: 221, right: 268 },
+        { path: "M358 113l13-4 15 4 8 9-4 10-13 5-15-4-8-9Z", left: 354, right: 398 }
+      ];
+    } else if (work.scene === 3) {
+      // 3: Autumn window
+      c.fillStyle = "#e8dfd2"; c.fillRect(0, 0, W, H);
+      c.fillStyle = "#6c4e38"; c.fillRect(142, 14, 316, 144);
+      c.fillStyle = p0Color; c.fillRect(154, 24, 292, 122);
+      shape("M154 106 Q205 78 258 96 Q315 74 374 92 Q415 80 446 96 V146 H154 Z", p1Color);
+      shape("M154 126 Q230 114 305 128 T446 122 V146 H154 Z", "#7c5a3c");
+      c.fillStyle = "#6c4e38";
+      c.fillRect(297, 24, 6, 122);
+      c.fillRect(154, 83, 292, 6);
+      c.fillStyle = "#593e2b";
+      c.fillRect(132, 152, 336, 10);
+      defs = [
+        { path: "M192 40l15-5 16 4 8 10-4 12-15 5-15-4-8-11Z", left: 189, right: 235 },
+        { path: "M352 103l15-5 16 4 8 10-4 11-15 5-16-4-7-10Z", left: 349, right: 395 }
+      ];
+    } else {
+      // 4: Moonlit sea
+      c.fillStyle = p0Color; c.fillRect(0, 0, W, H);
+      disk(442, 46, 22, "#f7eac6");
+      c.fillStyle = p1Color; c.fillRect(0, 110, W, 70);
+      for (let i = 0; i < 9; i++) {
+        c.fillStyle = "rgba(247,234,198,0.36)";
+        c.fillRect(422 + (i % 3) * 6, 118 + i * 7, 36 - i * 2, 2);
+      }
+      shape("M0 132 Q62 110 124 126 L165 180 H0 Z", "#242c38");
+      shape("M76 62 H92 L96 124 H72 Z", "#d8d6ce");
+      shape("M73 54 H95 L84 42 Z", "#b5483a");
+      disk(84, 58, 4, "#ffe28a");
+      defs = [
+        { path: "M245 36l16-5 17 4 9 11-4 12-16 5-17-4-9-11Z", left: 241, right: 291 },
+        { path: "M314 130l16-5 17 4 9 10-4 11-16 5-17-4-8-10Z", left: 311, right: 360 }
+      ];
     }
-    const area = new Path2D(patch);
+
+    const activeIdx = Math.min(step, 1);
+    const active = defs[activeIdx];
+    const area = new Path2D(active.path);
     c.save(); c.clip(area);
     if (repairHex) {
-      const edge = left + (right-left)*originalPercent/100;
+      // Left side is always Your repair; right side is Original.
+      const edge = active.right - (active.right - active.left) * originalPercent / 100;
       c.fillStyle = repairHex;
-      c.fillRect(edge,0,W-edge,H);
+      c.fillRect(0, 0, edge, H);
       if (originalPercent > 0 && originalPercent < 100) {
-        c.fillStyle = "#fff9e9"; c.fillRect(edge,0,1,H);
+        c.fillStyle = "#fff9e9"; c.fillRect(edge, 0, 1, H);
       }
     } else {
-      c.fillStyle = "#e6d7bb"; c.fillRect(0,0,W,H);
+      c.fillStyle = "#e6d7bb"; c.fillRect(0, 0, W, H);
       c.strokeStyle = "#c8b799"; c.lineWidth = 1;
-      for (let x = left-H; x < right; x += 6) {
-        c.beginPath(); c.moveTo(x,0); c.lineTo(x+H,H); c.stroke();
+      for (let x = active.left - H; x < active.right; x += 6) {
+        c.beginPath(); c.moveTo(x, 0); c.lineTo(x + H, H); c.stroke();
       }
     }
     c.restore();
+
     // Fixed paper grain is continuous across the patch at both slider endpoints.
     for (let i = 1; i <= 1700; i++) {
       c.fillStyle = i % 3 ? "rgba(255,249,229,.12)" : "rgba(45,37,32,.09)";
-      c.fillRect((i*137+i*i*3)%W,(i*73+Math.floor(i/7)*13)%H,1+i%4,1);
+      c.fillRect((i * 137 + i * i * 3) % W, (i * 73 + Math.floor(i / 7) * 13) % H, 1 + i % 4, 1);
     }
+  }
+
+  function exportRestorationPng({ work, title, avgPct, playerName, lang }) {
+    const out = document.createElement("canvas");
+    out.width = 600;
+    out.height = 248;
+    const ctx = out.getContext("2d");
+    ctx.fillStyle = "#f9f6f0";
+    ctx.fillRect(0, 0, 600, 248);
+
+    const artCanvas = document.createElement("canvas");
+    artCanvas.width = 600;
+    artCanvas.height = 180;
+    const finalHex = (work.repairs && work.repairs[1]) || work.patches[1].hex;
+    drawRestoration(artCanvas, { ...work, step: 1 }, finalHex, 0);
+    ctx.drawImage(artCanvas, 0, 0);
+
+    ctx.fillStyle = "#e5ddd0";
+    ctx.fillRect(0, 180, 600, 1);
+
+    const p0 = (work.repairs && work.repairs[0]) || work.patches[0].hex;
+    const p1 = (work.repairs && work.repairs[1]) || work.patches[1].hex;
+    const drawDot = (x, hex) => {
+      ctx.beginPath();
+      ctx.arc(x, 214, 12, 0, Math.PI * 2);
+      ctx.fillStyle = hex;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "rgba(0,0,0,0.16)";
+      ctx.stroke();
+    };
+    drawDot(28, p0);
+    drawDot(58, p1);
+
+    ctx.fillStyle = "#2d2520";
+    ctx.font = "800 16px system-ui, -apple-system, sans-serif";
+    ctx.fillText(title, 82, 210);
+
+    ctx.fillStyle = "#7a6f64";
+    ctx.font = "600 12px system-ui, -apple-system, sans-serif";
+    const byLbl = playerName ? (lang === "vi" ? `Phục chế: ${playerName}` : `Restored by ${playerName}`) : "Colormatching Studio";
+    ctx.fillText(byLbl, 82, 230);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#2d2520";
+    ctx.font = "900 18px system-ui, -apple-system, sans-serif";
+    ctx.fillText(`${avgPct}%`, 580, 212);
+    ctx.fillStyle = "#8a7f74";
+    ctx.font = "600 11px system-ui, -apple-system, sans-serif";
+    ctx.fillText(new Date().toLocaleDateString(lang === "vi" ? "vi-VN" : "en-US"), 580, 230);
+
+    const link = document.createElement("a");
+    link.download = `restoration-${work.scene + 1}-${avgPct}pct.png`;
+    link.href = out.toDataURL("image/png");
+    link.click();
   }
 
   Object.assign(CM, {
@@ -1971,6 +2099,7 @@
     playPerfectFx,
     playTargetSheen,
     wipeTargetSwatch,
-    drawRestoration
+    drawRestoration,
+    exportRestorationPng
   });
 })(window.CM = window.CM || {});

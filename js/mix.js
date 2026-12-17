@@ -1,6 +1,61 @@
 (function (CM) {
   "use strict";
 
+  const MIX_COMMENTS = {
+    vi: [
+      [
+        "Sắc trầm này lên bóng đổ sẽ đẹp đấy!",
+        "Trầm tư ghê. Mẻ sơn vừa đọc hết tập thơ nào à?",
+        "Màu này mà kể bí mật thì yên tâm, kín như bưng.",
+        "Có chiều sâu đấy. Để tôi mang đèn pin.",
+        "Bóng đổ xin đặt trước một lọ.",
+        "Đậm đà thế này, thêm nhạc jazz là đủ."
+      ],
+      [
+        "Một gam dịu mắt, hợp làm nền tranh!",
+        "Dịu ghê. Các màu bên cạnh tự dưng nói nhỏ hẳn.",
+        "Màu này bước vào phòng chắc còn gõ cửa.",
+        "Nhẹ nhàng đến mức cây dao cũng khuấy khẽ lại.",
+        "Xin giao vai nền tranh. Vai chính đừng có ghen.",
+        "Một mẻ sơn biết nói “sau bạn”."
+      ],
+      [
+        "Màu nổi bật đấy! Thử dùng làm điểm nhấn nhé.",
+        "Định làm điểm nhấn hay định chiếm cả bức tranh đây?",
+        "Chưa kịp giới thiệu mà màu đã tự cầm mic.",
+        "Màu này làm nền á? Ai còn nhìn nhân vật chính nữa!",
+        "Chấm một giọt thôi. Nó biết tự quảng cáo.",
+        "Xin nhường sân khấu. Mẻ sơn đã sẵn sàng diễn."
+      ]
+    ],
+    en: [
+      [
+        "This deep shade would make a lovely shadow!",
+        "Moody. Has this paint been reading poetry?",
+        "Your secrets are safe with this shade.",
+        "Such depth. Let me fetch a flashlight.",
+        "The shadows would like to order a jar.",
+        "A little jazz would suit this mix."
+      ],
+      [
+        "A soft shade for a painted background!",
+        "So gentle the other colors started whispering.",
+        "This shade knocks before it enters.",
+        "Even the palette knife is tiptoeing.",
+        "A lovely backdrop. The subject might get jealous.",
+        "This is paint that says “after you.”"
+      ],
+      [
+        "That color pops! Try it as an accent.",
+        "An accent, or a bid to take over the painting?",
+        "The paint grabbed the mic before the introduction.",
+        "A background color? Good luck to the foreground.",
+        "One dab is plenty. It does its own publicity.",
+        "Clear the stage. This shade has an entrance planned."
+      ]
+    ]
+  };
+
   const {
     BASE_PAINTS,
     JAR_ORDER,
@@ -717,6 +772,11 @@
       if (!state2.current) return;
       const lang2 = getLang2();
       const nm = nameOf(state2.current.rgb);
+      const rgb = state2.current.rgb;
+      const high = Math.max(...rgb), low = Math.min(...rgb);
+      const tone = high < 0.38 ? 0 : high - low < 0.28 ? 1 : 2;
+      const lines = (MIX_COMMENTS[lang2] || MIX_COMMENTS.en)[tone];
+      document.getElementById("ncComment").textContent = lines[state2.current.seed % lines.length];
       ncNameEl.textContent = nm[lang2];
       ncNameEl.style.fontSize = nm[lang2].length > (isCJK2() ? 8 : 16) ? "18px" : "";
       const hx = toHex(state2.current.rgb).toUpperCase();
