@@ -906,6 +906,8 @@ body.tagmode .bk .tag {
   will-change: transform;
 }
 
+#knife.parked svg path { pointer-events:visiblePainted; cursor:grab; touch-action:none; }
+
 #knife:not(.ready) {
   visibility: hidden;
 }
@@ -2104,6 +2106,64 @@ body.tagmode .bk .tag {
   text-align: center;
   letter-spacing: 0.04em;
 }
+
+/* Shared studio frame. Keep this block in both standalone pages. */
+header {
+  flex:none; min-height:44px; padding:4px 6px;
+  background:var(--surface-soft); border:1px solid var(--border-soft); border-radius:var(--radius-btn);
+}
+.modeNav { display:flex; align-items:center; margin-right:auto; gap:2px; }
+.modeNav > * {
+  color:var(--ink); border-radius:10px; padding:7px 10px; white-space:nowrap;
+  font:700 13px/1.25 var(--font-body); text-decoration:none;
+}
+.modeNav [aria-current] { background:var(--accent-top); color:var(--ink-strong); }
+.modeNav a:hover { background:var(--surface); }
+header .pill { min-height:32px; }
+#controls, .selCtl { gap:6px; }
+:is(#controls,.selCtl) .btn { border-radius:var(--radius-btn); min-height:40px; }
+#dish { border-radius:22px; box-shadow:0 6px 18px #3c322814, 0 0 0 1px var(--line); }
+#dish.no-gloss { box-shadow:0 0 0 1px var(--line); }
+#glossBtn { right:10px; }
+@media (max-width:600px) {
+  header { gap:3px; }
+  .modeNav > * { padding:7px 5px; font-size:12px; }
+  header .pill { padding:5px 8px; }
+  header .pill > span:not(.cfVal) {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+  }
+}
+@media (min-width:900px) and (min-aspect-ratio:1/1) {
+  #app, #selScreen { max-width:var(--max-width-desktop); }
+}
+
+/* Shared paint samples and result cards, embedded for offline play. */
+#jars .jar { flex:0 0 54px; max-width:54px; gap:4px; }
+#jars .jar .nm {
+  display:block; max-width:100%; font:800 10px/1.25 var(--font-body);
+  text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+#jars .jar .cnt {
+  top:auto; bottom:0; right:0; min-width:20px; height:20px;
+  padding:0 4px; font-size:11px; border:1px solid var(--panel);
+}
+.colorResult { --sample-size:clamp(48px,9vh,76px); }
+#app .colorResult {
+  background:var(--panel); border:1px solid var(--border-soft);
+  border-radius:var(--radius-card); padding:10px 14px;
+}
+:is(#nameCard,#mRes) .resultSample {
+  display:block; width:var(--sample-size); height:var(--sample-size);
+  margin:auto; filter:drop-shadow(1px 3px 2px #281e1433);
+}
+:is(#nameCard,#mRes) .resultName { font:900 clamp(16px,2.6vw,22px)/1.15 var(--font-body); }
+:is(#nameCard,#mRes) .resultHex {
+  display:inline-flex; align-items:center; gap:4px; padding:3px 7px; border:0;
+  border-radius:7px; background:var(--surface); color:var(--ink);
+  font:700 12px/1.25 var(--font-mono); cursor:pointer;
+}
+
+#ncSw { width:var(--sample-size); height:var(--sample-size); }
 </style>
 </head>
 <body>
@@ -2129,7 +2189,7 @@ body.tagmode .bk .tag {
   <!-- Main mixing screen -->
   <div id="app">
     <header>
-      <div class="logo" id="logo"></div>
+      <nav class="modeNav" aria-label="Game mode"><span data-mode="mix" aria-current="page">Mix</span><a data-mode="match" href="./match.html">Match</a></nav>
       <button type="button" class="pill" id="bookBtn">📖 <span data-t="book"></span></button>
       <button type="button" class="pill cfMenuBtn" id="mixMenuBtn" aria-haspopup="menu" aria-expanded="false"></button>
     </header>
@@ -2148,11 +2208,11 @@ body.tagmode .bk .tag {
       <div id="dishBox">
         <canvas id="dish"></canvas>
 
-        <div id="nameCard">
+        <div id="nameCard" class="colorResult">
           <div id="ncSw"></div>
           <div id="ncInfo">
-            <strong id="matchScore" aria-live="polite"></strong><div id="ncName"></div>
-            <div id="ncHex"></div>
+            <strong id="matchScore" aria-live="polite"></strong><div id="ncName" class="resultName"></div>
+            <button type="button" id="ncHex" class="resultHex"></button>
             <div id="ncSeason"></div>
           </div>
           <button type="button" id="ncFav">♡</button>
@@ -2304,8 +2364,7 @@ body.tagmode .bk .tag {
   <!-- Color picker screen -->
   <div id="selScreen">
     <header>
-      <div class="logo" id="selLogo"></div>
-      <a class="pill" id="matchLink" href="./match.html">🎯 Match</a>
+      <nav class="modeNav" aria-label="Game mode"><span data-mode="mix" aria-current="page">Mix</span><a data-mode="match" href="./match.html">Match</a></nav>
       <button type="button" class="pill" id="selBook">📖 <span data-t="book"></span></button>
       <button type="button" class="pill cfMenuBtn" id="selMenuBtn" aria-haspopup="menu" aria-expanded="false"></button>
     </header>
@@ -7877,14 +7936,12 @@ body.tagmode .bk .tag {
     function scale(S) {
       return S * scaleFactor / 270;
     }
-    function tipFrom(fx, fy, ang, S, CW, CH, cs) {
+    function tipFrom(fx, fy, ang, S, CW, CH) {
       const a = ang * Math.PI / 180;
-      const d = (gripY - 2) * scale(S);
-      const mg = cs * 4;
-      return [
-        Math.max(mg, Math.min(CW - mg, fx + Math.sin(a) * d)),
-        Math.max(mg, Math.min(CH - mg, fy - Math.cos(a) * d))
-      ];
+      // Bring the painted tip to the pointer at the rim for precise swatch comparison.
+      const inset = Math.max(0, Math.min(fx, CW - fx, fy, CH - fy));
+      const d = Math.min((gripY - 2) * scale(S), inset / 2);
+      return [fx + Math.sin(a) * d, fy - Math.cos(a) * d];
     }
     function restPos(HS) {
       const r = canvasEl2.getBoundingClientRect();
@@ -7898,12 +7955,14 @@ body.tagmode .bk .tag {
       if (!canvasEl2.isConnected || !S) return;
       const sc = scale(S);
       const r = canvasEl2.getBoundingClientRect();
+      const manualPose = pointer.down || pointer.parked;
+      knifeEl.classList.toggle("parked", pointer.parked && !pointer.down && !state2.ov);
       let tx, ty, ta;
       if (state2.ov) {
         tx = state2.ov.x;
         ty = state2.ov.y;
         ta = state2.ov.ang * HS;
-      } else if (pointer.down) {
+      } else if (manualPose) {
         tx = r.left + pointer.x;
         ty = r.top + pointer.y;
         ta = pointer.ang;
@@ -7913,17 +7972,17 @@ body.tagmode .bk .tag {
         ty = rest.y;
         ta = rest.ang;
       }
-      const active = pointer.down || !!state2.ov;
+      const active = manualPose || !!state2.ov;
       if (!state2.ready && r.width > 0) {
         state2.x = tx;
         state2.y = ty;
         state2.ang = ta;
         state2.lift = active ? 0 : 1;
       }
-      const k = state2.ov ? state2.ov.k : pointer.down ? 1 : 0.18;
+      const k = state2.ov ? state2.ov.k : manualPose ? 1 : 0.18;
       state2.x += (tx - state2.x) * k;
       state2.y += (ty - state2.y) * k;
-      state2.ang += (ta - state2.ang) * (state2.ov ? state2.ov.k : pointer.down ? 1 : 0.2);
+      state2.ang += (ta - state2.ang) * (state2.ov ? state2.ov.k : manualPose ? 1 : 0.2);
       state2.lift += ((active ? 0 : 1) - state2.lift) * 0.15;
       if (pointer.down && totalDabs && pointer.speed > 0.3) {
         state2.paint = Math.min(1, state2.paint + 0.03);
@@ -7932,7 +7991,9 @@ body.tagmode .bk .tag {
         state2.color = toHex(meanRGB);
       }
       kPaintEl.setAttribute("fill", state2.color);
-      kPaintEl.setAttribute("opacity", (state2.paint * 0.95).toFixed(2));
+      const comparing = manualPose && !state2.ov && meanRGB && (pointer.x < 0 || pointer.x >= r.width ||
+        pointer.y < 0 || pointer.y >= r.height);
+      kPaintEl.setAttribute("opacity", comparing ? "1" : (state2.paint * 0.95).toFixed(2));
       const s2 = sc * (1 + state2.lift * 0.04);
       knifeEl.style.transform = `translate(${state2.x}px,${state2.y}px) rotate(${state2.ang}deg) scale(${s2 * HS},${s2}) translate(-30px,-2px)`;
       if (!state2.ready && r.width > 0) {
@@ -9519,7 +9580,7 @@ body.tagmode .bk .tag {
       if (autoMixing || state2.phase !== "mix" || state2.revealed || !state2.totalDabs || state2.stirP >= 1) return;
       audio2.wake();
       renderer2.cancelSettle();
-      pointer.down = false;
+      pointer.parked = pointer.down = false;
       coachEl.classList.remove("show");
       autoMixing = true;
       if (autoMixBtn) autoMixBtn.classList.add("mixing");
@@ -9629,6 +9690,7 @@ body.tagmode .bk .tag {
     }
     const pointer = {
       down: false,
+      parked: false,
       x: 0,
       y: 0,
       lx: 0,
@@ -9668,7 +9730,7 @@ body.tagmode .bk .tag {
         ncSeasonEl.textContent = `${SEASON_ICONS[sk]} ${seasonName(sk, lang2)}`;
         ncSeasonEl.style.display = "";
       }
-      ncSwEl.innerHTML = `<img src="${blobURL({ hex: toHex(state2.current.rgb), rgb: state2.current.rgb })}" alt="">`;
+      ncSwEl.innerHTML = `<img class="resultSample" src="${blobURL({ hex: toHex(state2.current.rgb), rgb: state2.current.rgb })}" alt="">`;
       updateFavButton();
     }
     function hideCard() {
@@ -9735,6 +9797,7 @@ body.tagmode .bk .tag {
       state2.totalDabs = 0;
       state2.stirP = 0;
       state2.meanRGB = null;
+      pointer.parked = pointer.down = false;
       knife2.resetPaint();
       layoutFn();
       updateUI();
@@ -9801,12 +9864,15 @@ body.tagmode .bk .tag {
       e.preventDefault();
       audio2.wake();
       const r = canvasEl2.getBoundingClientRect();
+      const regrip = pointer.parked && !!e.target.closest("#knife");
+      pointer.gripDX = regrip ? pointer.fx - (e.clientX - r.left) : 0;
+      pointer.gripDY = regrip ? pointer.fy - (e.clientY - r.top) : 0;
       pointer.down = true;
       renderer2.cancelSettle();
       pointer.id = e.pointerId;
-      pointer.fx = e.clientX - r.left;
-      pointer.fy = e.clientY - r.top;
-      pointer.ang = -32 * state2.HS;
+      pointer.fx = e.clientX - r.left + pointer.gripDX;
+      pointer.fy = e.clientY - r.top + pointer.gripDY;
+      if (!regrip) pointer.ang = -32 * state2.HS;
       knife2.state.vx = 0;
       [pointer.x, pointer.y] = knife2.tipFrom(
         pointer.fx,
@@ -9814,8 +9880,7 @@ body.tagmode .bk .tag {
         pointer.ang,
         renderer2.S,
         renderer2.CW,
-        renderer2.CH,
-        renderer2.cs
+        renderer2.CH
       );
       pointer.lx = pointer.x;
       pointer.ly = pointer.y;
@@ -9826,11 +9891,12 @@ body.tagmode .bk .tag {
       if (!state2.totalDabs) showMsg(t2("msgEmpty"), true);
       coachEl.classList.remove("show");
     });
-    window.addEventListener("pointermove", (e) => {
+    function movePointer(e) {
       if (!pointer.down || e.pointerId !== pointer.id) return;
       const r = canvasEl2.getBoundingClientRect();
-      const fx = e.clientX - r.left;
-      const fy = e.clientY - r.top;
+      const fx = e.clientX - r.left + pointer.gripDX;
+      const fy = e.clientY - r.top + pointer.gripDY;
+      if (fx === pointer.fx && fy === pointer.fy) return;
       knife2.state.vx = knife2.state.vx * 0.7 + (fx - pointer.fx) / Math.max(1, renderer2.S) * 100 * 0.3;
       pointer.fx = fx;
       pointer.fy = fy;
@@ -9841,9 +9907,15 @@ body.tagmode .bk .tag {
         pointer.ang,
         renderer2.S,
         renderer2.CW,
-        renderer2.CH,
-        renderer2.cs
+        renderer2.CH
       );
+      const onDish = (px, py) => px >= 0 && px < r.width && py >= 0 && py < r.height;
+      if (!onDish(x, y) || !onDish(pointer.x, pointer.y)) {
+        pointer.x = x;
+        pointer.y = y;
+        pointer.touch = pointer.speed = 0;
+        return;
+      }
       const g0x = pointer.x / renderer2.cs;
       const g0y = pointer.y / renderer2.cs;
       const g1x = x / renderer2.cs;
@@ -9880,9 +9952,12 @@ body.tagmode .bk .tag {
       pointer.lastMove = performance.now();
       pointer.x = x;
       pointer.y = y;
-    });
+    }
+    window.addEventListener("pointermove", movePointer);
     const endPointer = (e) => {
-      if (e.pointerId !== pointer.id) return;
+      if (!pointer.down || e.pointerId !== pointer.id) return;
+      if (e.type === "pointerup") movePointer(e);
+      pointer.parked = true;
       if (pointer.touch > 0.5) audio2.stickyClick(0.5);
       pointer.down = false;
       pointer.touch = 0;
@@ -10475,10 +10550,11 @@ body.tagmode .bk .tag {
   function applyLang() {
     document.documentElement.lang = lang === "zht" ? "zh-Hant" : lang;
     document.title = matching ? "Colormatching" : CONFIG.appName;
-    document.getElementById("matchLink").textContent = lang === "vi" ? "🎯 Pha theo mẫu" : "🎯 Match";
-    const logoHtml = `${CONFIG.appName}${""}`;
-    document.getElementById("logo").innerHTML = matching ? "Colormatching" : logoHtml;
-    document.getElementById("selLogo").innerHTML = logoHtml;
+    document.querySelectorAll(".modeNav").forEach(nav => {
+      nav.ariaLabel = lang === "vi" ? "Chế độ chơi" : "Game mode";
+      nav.querySelector('[data-mode="mix"]').textContent = lang === "vi" ? "Pha tự do" : "Mix";
+      nav.querySelector('[data-mode="match"]').textContent = lang === "vi" ? "Pha theo mẫu" : "Match";
+    });
     document.querySelectorAll("[data-t]").forEach((el) => {
       el.textContent = t(el.dataset.t);
     });

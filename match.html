@@ -2425,6 +2425,23 @@ body.tagmode .bk .tag {
   display: flex;
 }
 
+#app.locked #jars { display:none; }
+#app.locked #rkBox { position:static; margin-top:4px; }
+#referenceRecipe:not([hidden]) {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;
+  max-height:28dvh; overflow:auto; touch-action:pan-y; font-size:13px;
+}
+#referenceRecipe .recipeColumn {
+  display:flex; flex-wrap:wrap; align-content:start; align-items:center; gap:4px 8px;
+  background:#f7f4ef; border-radius:10px; padding:8px; min-width:0;
+}
+#referenceRecipe strong { flex-basis:100%; }
+#referenceRecipe span { display:inline-flex; align-items:center; gap:4px; overflow-wrap:anywhere; }
+#referenceRecipe .extra, #referenceRecipe .missing { flex-wrap:wrap; border-radius:6px; padding:2px 5px; }
+#referenceRecipe .extra { background:#ffead2; color:#703900; }
+#referenceRecipe .missing { background:#e0ecff; color:#183e77; }
+#referenceRecipe small { font-weight:700; }
+#referenceRecipe i { flex:none; width:12px; height:12px; border-radius:50%; border:1px solid #0003; }
 #rkBox .rkLine {
   pointer-events: auto;
   background: rgba(255, 255, 255, 0.94);
@@ -2949,6 +2966,68 @@ body.tagmode .bk .tag {
   filter: grayscale(0.6);
   pointer-events: none;
 }
+
+/* Shared studio frame. Keep this block in both standalone pages. */
+header {
+  flex:none; min-height:44px; padding:4px 6px;
+  background:var(--surface-soft); border:1px solid var(--border-soft); border-radius:var(--radius-btn);
+}
+.modeNav { display:flex; align-items:center; margin-right:auto; gap:2px; }
+.modeNav > * {
+  color:var(--ink); border-radius:10px; padding:7px 10px; white-space:nowrap;
+  font:700 13px/1.25 var(--font-body); text-decoration:none;
+}
+.modeNav [aria-current] { background:var(--accent-top); color:var(--ink-strong); }
+.modeNav a:hover { background:var(--surface); }
+header .pill { min-height:32px; }
+#controls, .selCtl { gap:6px; }
+:is(#controls,.selCtl) .btn { border-radius:var(--radius-btn); min-height:40px; }
+#dish { border-radius:22px; box-shadow:0 6px 18px #3c322814, 0 0 0 1px var(--line); }
+#dish.no-gloss { box-shadow:0 0 0 1px var(--line); }
+#glossBtn { right:10px; }
+@media (max-width:600px) {
+  header { gap:3px; }
+  .modeNav > * { padding:7px 5px; font-size:12px; }
+  header .pill { padding:5px 8px; }
+  header .pill > span:not(.cfVal) {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+  }
+}
+@media (min-width:900px) and (min-aspect-ratio:1/1) {
+  #app, #selScreen { max-width:var(--max-width-desktop); }
+}
+
+/* Shared paint samples and result cards, embedded for offline play. */
+#jars .jar { flex:0 0 54px; max-width:54px; gap:4px; }
+#jars .jar .nm {
+  display:block; max-width:100%; font:800 10px/1.25 var(--font-body);
+  text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+#jars .jar .cnt {
+  top:auto; bottom:0; right:0; min-width:20px; height:20px;
+  padding:0 4px; font-size:11px; border:1px solid var(--panel);
+}
+.colorResult { --sample-size:clamp(48px,9vh,76px); }
+#app .colorResult {
+  background:var(--panel); border:1px solid var(--border-soft);
+  border-radius:var(--radius-card); padding:10px 14px;
+}
+:is(#nameCard,#mRes) .resultSample {
+  display:block; width:var(--sample-size); height:var(--sample-size);
+  margin:auto; filter:drop-shadow(1px 3px 2px #281e1433);
+}
+:is(#nameCard,#mRes) .resultName { font:900 clamp(16px,2.6vw,22px)/1.15 var(--font-body); }
+:is(#nameCard,#mRes) .resultHex {
+  display:inline-flex; align-items:center; gap:4px; padding:3px 7px; border:0;
+  border-radius:7px; background:var(--surface); color:var(--ink);
+  font:700 12px/1.25 var(--font-mono); cursor:pointer;
+}
+
+#mRes .duo { height:calc(var(--sample-size) + 5px); box-shadow:none; border-radius:0; }
+#mRes .half, #mRes .half.slot .fill { border-bottom:4px solid var(--paint,transparent); }
+#mRes .half.slot { background:transparent; border-bottom:0; }
+#mRes .duoInfo > div { text-align:center; white-space:normal; }
+#mRes .resultHex { margin-top:3px; }
 </style>
 </head>
 <body>
@@ -2988,8 +3067,8 @@ body.tagmode .bk .tag {
   <!-- Main Colormatching screen -->
   <div id="app">
     <header>
-      <div class="logo" id="logo"></div>
-      <button type="button" class="pill" id="showRanking"></button>
+      <nav class="modeNav" aria-label="Game mode"><a data-mode="mix" href="./index.html">Mix</a><span data-mode="match" aria-current="page">Match</span></nav>
+      <button type="button" class="pill" id="showRanking">🏆 <span></span></button>
       <button type="button" class="pill" id="bookBtn">📖 <span data-t="book"></span></button>
       <button type="button" class="pill cfMenuBtn" id="mixMenuBtn" aria-haspopup="menu" aria-expanded="false"></button>
     </header>
@@ -3020,6 +3099,7 @@ body.tagmode .bk .tag {
 
     <div id="jarsWrap">
       <div id="jars"></div>
+      <div id="referenceRecipe" aria-live="polite" hidden></div>
       <div id="rkBox"></div>
     </div>
 
@@ -3034,7 +3114,7 @@ body.tagmode .bk .tag {
       <button type="button" class="btn main hide" id="nextBtn"></button>
     </div>
 
-    <div id="mRes"></div>
+    <div id="mRes" class="colorResult"></div>
   </div>
 
   <!-- Compact palette knife SVG for Colormatching -->
@@ -10915,7 +10995,7 @@ body.tagmode .bk .tag {
           if (paintLab.some((A) => near(A, L, 12))) continue;
           if (!noRecent && recentLab.slice(0, 6).some((A) => near(A, L, 10))) continue;
           if (mSeason2 !== "all" && !seasonMatch(toHex(rgb), mSeason2)) continue;
-          return { stage: stage2, season: mSeason2, rec: {}, rgb, hex: toHex(rgb).toUpperCase(), best: null, free: 6 };
+          return { stage: stage2, season: mSeason2, rec: c, rgb, hex: toHex(rgb).toUpperCase(), best: null, free: 6 };
         }
         return null;
       }
@@ -10993,7 +11073,7 @@ body.tagmode .bk .tag {
             if (!noRecent && (recentLab.slice(0, 6).some((A) => near(A, L, 10)) || recentLab.slice(0, recentN).some((A) => near(A, L, 4)))) {
               continue;
             }
-            const o2 = { stage: stage2, season: mSeason2, rec: {}, rgb, hex: hex.toUpperCase(), best: null, free: 6 };
+            const o2 = { stage: stage2, season: mSeason2, rec: c, rgb, hex: hex.toUpperCase(), best: null, free: 6 };
             if (hue != null || easyOK) return o2;
             pool.push(o2);
             if (pool.length >= 16) break;
@@ -11070,7 +11150,7 @@ body.tagmode .bk .tag {
       return (h >>> 0) / 4294967296;
     };
   }
-  function bestReach(targetRgb, hexList, stopAt100 = false) {
+  function bestReach(targetRgb, hexList, stopAt100 = false, recipeOut = null) {
     const w = CONFIG.subtractiveWeight;
     const P = hexList.map((h) => {
       const rgb = hex2rgb(lc(h));
@@ -11118,13 +11198,13 @@ body.tagmode .bk .tag {
       }
       const q = dr * dr + dg * dg + db * db;
       if (keep.length < K) {
-        keep.push([q, r, g, b]);
+        keep.push([q, r, g, b, recipeOut && c.slice()]);
         if (keep.length === K) {
           keep.sort((x, y) => y[0] - x[0]);
           worst = keep[0][0];
         }
       } else if (q < worst) {
-        keep[0] = [q, r, g, b];
+        keep[0] = [q, r, g, b, recipeOut && c.slice()];
         let wi = 0;
         for (let i = 1; i < K; i++) if (keep[i][0] > keep[wi][0]) wi = i;
         [keep[0], keep[wi]] = [keep[wi], keep[0]];
@@ -11156,9 +11236,18 @@ body.tagmode .bk .tag {
     for (const k of keep) {
       const L = rgbToLab(hex2rgb(toHex([k[1], k[2], k[3]])));
       const d = Math.hypot(L[0] - TL[0], L[1] - TL[1], L[2] - TL[2]);
-      if (d < bd) bd = d;
+      if (d < bd) {
+        bd = d;
+        if (recipeOut) k[4].forEach((n,i) => { recipeOut[JAR_ORDER[i]] = n; });
+      }
     }
     return Math.max(0, Math.min(100, Math.round(100 - bd * 0.95)));
+  }
+  function isPerfectRecipe(rgb, rec, palette) {
+    if (!Array.isArray(rgb) || !rec || !Object.entries(rec).every(([i,n]) =>
+      palette[i] && Number.isFinite(n) && n >= 0 && Number.isInteger(n * 2))) return false;
+    const mixed = mixColors(rec, palette);
+    return !!mixed && scoreOf(rgb, mixed).pct === 100;
   }
   function pickPaintsForHex(hex, orig92) {
     if (pickCache.has(hex)) return pickCache.get(hex);
@@ -11264,16 +11353,16 @@ body.tagmode .bk .tag {
             }
           });
           const mix = hex2rgb(toHex(ab.map((a, z) => w * Math.exp(-a / n) + (1 - w) * li[z] / n)));
+          const recipeFor = list => Object.fromEntries(test.map((p,i) =>
+            [JAR_ORDER[list.indexOf(p.hex)], tc[i]]));
           if (outOfRange) {
             if (MD >= 5 && !useH) {
               const reach = Math.round(100 - deltaE(T, mix) * 0.95);
               if (!near1 || reach > near1.reach) {
                 const col = [...six];
                 col.splice(Math.floor(R() * 7), 0, C);
-                near1 = {
-                  list: [...col.map((p) => p.hex).sort((a, b) => hueKey(a) - hueKey(b)), W.hex, B.hex],
-                  reach
-                };
+                const list = [...col.map(p => p.hex).sort((a,b) => hueKey(a)-hueKey(b)), W.hex, B.hex];
+                near1 = { list, reach, rec: recipeFor(list) };
               }
             }
             continue;
@@ -11286,12 +11375,14 @@ body.tagmode .bk .tag {
             hChecks++;
             if (bestReach(T, list, true) >= 100) continue;
           }
-          best = { list, reach: 100, half: useH };
+          best = { list, reach: 100, half: useH, rec: recipeFor(list) };
         }
       }
     }
     if (!best && near1) {
-      near1.reach = Math.max(near1.reach, bestReach(T, near1.list));
+      const rec = {};
+      const reach = bestReach(T, near1.list, false, rec);
+      if (reach > near1.reach) Object.assign(near1, { reach, rec });
       best = near1;
     }
     if (!best) {
@@ -11301,11 +11392,17 @@ body.tagmode .bk .tag {
         const rest = pick(pool, 7 - near.length, (p, out) => far(p, [...near, ...out]));
         const list = [...[...near, ...rest].map((p) => p.hex).sort((a, b) => hueKey(a) - hueKey(b)), W.hex, B.hex];
         if (list.length < 9) continue;
-        const r = bestReach(T, list);
-        if (!top || r > top.reach) top = { list, reach: r };
-        if (r >= 95) break;
+        const rec = {};
+        const r = bestReach(T, list, false, rec);
+        if (!top || r > top.reach) top = { list, reach: r, rec };
+        if (r === 100) break;
       }
       best = top;
+    }
+    if (best) {
+      const palette = [];
+      setPaintHexList(palette, best.list);
+      if (!isPerfectRecipe(T, best.rec, palette)) best = null;
     }
     pickCache.set(hex, best);
     return best;
@@ -11351,7 +11448,7 @@ body.tagmode .bk .tag {
       const raw = hexInput.value;
       const h = parseHex(raw);
       currentHex = h;
-      goBtn.disabled = !h;
+      goBtn.disabled = true;
       inBoxEl.classList.toggle("ok", !!h);
       const full = raw.replace(/^#/, "").length >= 6;
       inBoxEl.classList.toggle("bad", !h && full);
@@ -11366,8 +11463,14 @@ body.tagmode .bk .tag {
         solveTimer = setTimeout(() => {
           if (currentHex !== h) return;
           const ps = pickPaintsForHex(h, orig92);
+          if (!ps) {
+            noteEl.className = "bad";
+            noteEl.textContent = getLang2() === "vi" ? "Chưa tìm được công thức đạt 100%. Hãy thử mã HEX khác." : "No 100% recipe found. Try another HEX color.";
+            return;
+          }
+          goBtn.disabled = false;
           noteEl.className = "reach";
-          noteEl.innerHTML = `<div><div>${q("reach")}</div><div class="mqDots">${ps.list.map((x) => `<i style="background:${x}"></i>`).join("")}</div><div class="mqOk">${ps.reach >= 100 ? q("perfect") : q("max").replace("{p}", ps.reach)}</div></div>`;
+          noteEl.innerHTML = `<div><div>${q("reach")}</div><div class="mqDots">${ps.list.map((x) => `<i style="background:${x}"></i>`).join("")}</div><div class="mqOk">${q("perfect")}</div></div>`;
         }, 30);
       } else {
         swEl.classList.remove("on");
@@ -11403,11 +11506,11 @@ body.tagmode .bk .tag {
       }
     }
     function submit() {
-      if (!currentHex || isBusy()) return;
+      if (!currentHex || goBtn.disabled || isBusy()) return;
       const hex = currentHex;
       close();
       const ps = pickPaintsForHex(hex, orig92);
-      onPlayCustomHex(hex, ps.list);
+      onPlayCustomHex(hex, ps.list, ps.rec);
     }
     triggerBtn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -11578,7 +11681,7 @@ body.tagmode .bk .tag {
     else sync();
     return {
       render() {
-        id("showRanking").textContent = "🏆 " + t2(1);
+        id("showRanking").querySelector("span").textContent = t2(1);
         for (const [key, i] of Object.entries({ rankTitle: 1, playerTitle: 10, playerNotice: 11, savePlayer: 12, renamePlayer: 13 })) id(key).textContent = t2(i);
         document.querySelectorAll(".matchDialog [data-close]").forEach((b) => b.textContent = t2(4));
         if (id("rankDialog").open) drawBoard();
@@ -12264,8 +12367,9 @@ body.tagmode .bk .tag {
       const first = JAR_ORDER[Math.floor(Math.random() * JAR_ORDER.length)];
       const rest = JAR_ORDER.filter(i => i !== first);
       const second = rest[Math.floor(Math.random() * rest.length)];
-      const rgb = mixColors({ [first]: 1, [second]: 1 + Math.floor(Math.random()*3) }, state2.paints);
-      return { scene, rgb, hex: toHex(rgb) };
+      const rec = { [first]: 1, [second]: 1 + Math.floor(Math.random()*3) };
+      const rgb = mixColors(rec, state2.paints);
+      return { scene, rgb, rec, hex: toHex(rgb) };
     }
     function renderRestoration() {
       const words = restoreCopy[getLang2()] || restoreCopy.en;
@@ -12327,7 +12431,7 @@ body.tagmode .bk .tag {
           if (leg === 2) for (const key in recipe) recipe[key] /= 2;
           if (leg > 0) recipe[pick()] = 2;
           const rgb = mixColors(recipe, state2.paints);
-          targets.push({ rgb, hex:toHex(rgb).toUpperCase() });
+          targets.push({ rgb, rec: { ...recipe }, hex:toHex(rgb).toUpperCase() });
         }
         const gap = Math.min(deltaE(targets[0].rgb, targets[1].rgb),
           deltaE(targets[1].rgb, targets[2].rgb), deltaE(targets[0].rgb, targets[2].rgb));
@@ -12375,7 +12479,7 @@ body.tagmode .bk .tag {
         }
         const rgb = mixColors(recipe, state2.paints);
         const before = scoreOf(rgb, mixColors(initial, state2.paints)).pct;
-        if (!best || before < best.before) best = { initial, before, rgb, hex: toHex(rgb).toUpperCase() };
+        if (!best || before < best.before) best = { initial, before, rgb, rec: recipe, hex: toHex(rgb).toUpperCase() };
         if (before <= 85) break;
       }
       return best;
@@ -12391,6 +12495,7 @@ body.tagmode .bk .tag {
     let pendingDrops = 0;
     const pendingSpots = [];
     let history = [];
+    const recipeActions = [];
     let busy = false;
     let autoMixing = false;
     let autoMixRaf = 0;
@@ -12436,6 +12541,7 @@ body.tagmode .bk .tag {
       coachEl.classList.remove("show");
       history.push(
         field2.snapshot({
+          actionCount: recipeActions.length,
           counts: { ...state2.counts },
           totalDabs: state2.totalDabs,
           stirP: state2.stirP
@@ -12730,8 +12836,102 @@ body.tagmode .bk .tag {
         doneBtn.classList.remove("hint");
       }, 5000);
     }
+    const recipeLabels = {
+      vi:"Công thức chuẩn", en:"Target recipe", ja:"目標色の配合", zh:"目标配方", zht:"目標配方",
+      ko:"목표색 배합", es:"Receta objetivo", pt:"Receita da cor", fr:"Recette cible", de:"Zielrezept",
+      it:"Ricetta del colore", ru:"Рецепт цели", id:"Resep target", th:"สูตรสีเป้าหมาย", tr:"Hedef renk tarifi"
+    };
+    function renderReferenceRecipe() {
+      const box = document.getElementById("referenceRecipe");
+      box.hidden = !state2.revealed;
+      if (box.hidden) { box.replaceChildren(); return; }
+      const target = getTarget();
+      if (!isPerfectRecipe(target.rgb, target.rec, state2.paints)) {
+        box.hidden = true;
+        box.replaceChildren();
+        return;
+      }
+      const lang = getLang2();
+      const mineLabels = {
+        vi:"Công thức của bạn", en:"Your recipe", ja:"あなたの配合", zh:"你的配方", zht:"你的配方",
+        ko:"내 배합", es:"Tu receta", pt:"Sua receita", fr:"Votre recette", de:"Dein Rezept",
+        it:"La tua ricetta", ru:"Ваш рецепт", id:"Resep Anda", th:"สูตรของคุณ", tr:"Senin tarifin"
+      };
+      function column(label, percent) {
+        const panel = document.createElement("div");
+        panel.className = "recipeColumn";
+        const title = document.createElement("strong");
+        title.textContent = label + " · " + percent + "%";
+        panel.append(title);
+        return panel;
+      }
+      const reference = column(recipeLabels[lang] || recipeLabels.en, 100);
+      const mine = column(mineLabels[lang] || mineLabels.en, scoreOf(target.rgb, state2.current.rgb).pct);
+      box.replaceChildren(reference, mine);
+      const deltaLabels = {
+        vi:["thừa {n} giọt","thiếu {n} giọt"], en:["{n} extra","{n} short"],
+        ja:["{n}滴多い","{n}滴不足"], zh:["多 {n} 滴","少 {n} 滴"], zht:["多 {n} 滴","少 {n} 滴"],
+        ko:["{n}방울 초과","{n}방울 부족"], es:["sobran {n}","faltan {n}"], pt:["sobram {n}","faltam {n}"],
+        fr:["{n} en trop","{n} en moins"], de:["{n} zu viel","{n} zu wenig"], it:["{n} in più","{n} in meno"],
+        ru:["лишнее: {n}","не хватает: {n}"], id:["kelebihan {n}","kurang {n}"], th:["เกิน {n} หยด","ขาด {n} หยด"],
+        tr:["{n} damla fazla","{n} damla eksik"]
+      };
+      const deltaText = deltaLabels[lang] || deltaLabels.en;
+      const marked = new Set();
+      function showParts(panel, parts) {
+        parts.forEach((n,index) => {
+          if (!n) return;
+          const paint = state2.paints[JAR_ORDER[index]];
+          const part = document.createElement("span");
+          const dot = document.createElement("i");
+          dot.style.backgroundColor = paint.hex;
+          part.append(dot, (paint[lang] || paint.en) + " ×" + n);
+          const pi = JAR_ORDER[index];
+          const delta = (state2.counts[pi] || 0) - (target.rec[pi] || 0);
+          // Mark the net difference once, even when a color appears in several steps.
+          if (!marked.has(pi) && (panel === mine ? delta > 0 : delta < 0)) {
+            const label = document.createElement("small");
+            const amount = Math.abs(delta).toLocaleString(lang === "zht" ? "zh-TW" : lang, {maximumSignificantDigits: 16});
+            label.textContent = deltaText[delta > 0 ? 0 : 1].replace("{n}", amount);
+            part.className = delta > 0 ? "extra" : "missing";
+            part.append(label);
+            marked.add(pi);
+          }
+          panel.append(part);
+        });
+      }
+      // Group additions between operations; this preserves the mixture even after repeated halving.
+      const added = new Array(JAR_ORDER.length).fill(0);
+      if (rescue) mine.append("+ ");
+      for (const action of recipeActions) {
+        if (typeof action === "number") {
+          added[JAR_ORDER.indexOf(action)]++;
+        } else {
+          showParts(mine, added);
+          added.fill(0);
+          mine.append(action === "half" ? " → " + mt2("half") + " " : " → ");
+        }
+      }
+      showParts(mine, added);
+      if (chain) {
+        for (let leg = 0; leg <= chain.leg; leg++) {
+          const previous = chain.targets[leg-1]?.rec || {};
+          const full = chain.targets[leg].rec;
+          if (leg > 0) reference.append(leg === 2 ? " → " + mt2("half") + " → " : " → ");
+          showParts(reference, JAR_ORDER.map(i => (full[i] || 0) - (previous[i] || 0) / (leg === 2 ? 2 : 1)));
+        }
+        return;
+      }
+      const amounts = JAR_ORDER.map(i => (target.rec[i] || 0) - (rescue?.initial[i] || 0));
+      const fractional = amounts.some(n => n % 1);
+      if (fractional) showParts(reference, amounts.map(n => n % 1 ? 1 : 0));
+      if (fractional) reference.append(" → " + mt2("half") + " → ");
+      else if (rescue) reference.append("+ ");
+      showParts(reference, amounts.map(Math.floor));
+    }
     function updateControls() {
       const locked = state2.revealed;
+      renderReferenceRecipe();
       appEl.classList.toggle("locked", locked);
       washBtn.textContent = "🗑";
       washBtn.title = washBtn.ariaLabel = mt2("clear").replace(/^\S+\s/, "");
@@ -12842,7 +13042,10 @@ body.tagmode .bk .tag {
         b.type = "button";
         b.className = "jar";
         b.dataset.pi = pi;
-        b.innerHTML = `<div class="bw"></div><div class="cnt"></div>`;
+        b.innerHTML = `<div class="nm"></div><div class="bw"></div><div class="cnt"></div>`;
+        const label = p[getLang2()] || p.en;
+        b.querySelector(".nm").textContent = label;
+        b.title = label;
         b.querySelector(".bw").appendChild(baseCanvas(p));
         b.addEventListener("click", () => addPaint(pi, b));
         jarsEl.appendChild(b);
@@ -12873,6 +13076,7 @@ body.tagmode .bk .tag {
       }
       history.push(
         field2.snapshot({
+          actionCount: recipeActions.length,
           counts: { ...state2.counts },
           totalDabs: state2.totalDabs,
           stirP: state2.stirP
@@ -12881,6 +13085,7 @@ body.tagmode .bk .tag {
       if (history.length > CONFIG.match.undoLimit) history.shift();
       const [gx, gy] = field2.pickSpot(pendingSpots, state2.HS);
       pendingSpots.push([gx, gy]);
+      recipeActions.push(pi);
       const isNew = !state2.counts[pi];
       state2.counts[pi] = (state2.counts[pi] || 0) + 1;
       state2.totalDabs++;
@@ -12979,12 +13184,9 @@ body.tagmode .bk .tag {
         return;
       }
       const lang2 = getLang2();
-      const lum = (h) => {
-        const c = hex2rgb(lc(h));
-        return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
-      };
-      const half = (h) => `<div class="half${lum(h) > 0.72 ? " lt" : ""}" style="background:${h}"></div>`;
-      resEl.innerHTML = `<div class="duo">${half(T0.hex)}<div class="half slot"><i class="fill" style="background:${mine}"></i></div></div><div class="duoInfo"><div><span class="h" data-copy="${T0.hex}">${T0.hex}</span> ${nameOf(T0.rgb)[lang2]}</div><div><span class="h" data-copy="${mine}">${mine}</span> ${nameOf(state2.current.rgb)[lang2]}</div></div><div class="later"><div class="pl">${mt2("match")}</div><div class="pct"><span id="mPct">0</span><small>%</small></div><div><span id="mAdded">${mt2("added")}</span></div></div>`;
+      const sample = (hex, rgb) => `<img class="resultSample" src="${blobURL({hex: lc(hex), rgb})}" alt="">`;
+      const info = (hex, rgb) => `<div><div class="resultName">${nameOf(rgb)[lang2]}</div><button type="button" class="resultHex" data-copy="${hex}">${hex} ⧉</button></div>`;
+      resEl.innerHTML = `<div class="duo"><div class="half" style="--paint:${T0.hex}">${sample(T0.hex,T0.rgb)}</div><div class="half slot"><div class="fill" style="--paint:${mine}">${sample(mine,state2.current.rgb)}</div></div></div><div class="duoInfo">${info(T0.hex,T0.rgb)}${info(mine,state2.current.rgb)}</div><div class="later"><div class="pl">${mt2("match")}</div><div class="pct"><span id="mPct">0</span><small>%</small></div><div><span id="mAdded">${mt2("added")}</span></div></div>`;
       if (rescue) {
         const [,,,before,after] = rescueText();
         resEl.querySelector(".pl").textContent = before + " " + rescue.before + "% → " + after;
@@ -13054,6 +13256,7 @@ body.tagmode .bk .tag {
       pointer.parked = false;
       knife2.resetPaint();
       history = [];
+      recipeActions.length = 0;
       field2.dabScale = 0.85;
       if (rescue) {
         state2.counts = { ...rescue.initial };
@@ -13079,6 +13282,7 @@ body.tagmode .bk .tag {
       if (chain) {
         if (!state2.revealed) return;
         if (advanceStage && chain.leg < 2) {
+          recipeActions.push("next");
           chain.leg++;
           history = [];
           clearHint();
@@ -13141,6 +13345,7 @@ body.tagmode .bk .tag {
         return;
       }
       const snap = history.pop();
+      recipeActions.length = snap.actionCount;
       field2.restore(snap);
       state2.counts = { ...snap.counts };
       state2.totalDabs = snap.totalDabs;
@@ -13168,6 +13373,7 @@ body.tagmode .bk .tag {
       audio2.wake();
       history.push(
         field2.snapshot({
+          actionCount: recipeActions.length,
           counts: { ...state2.counts },
           totalDabs: state2.totalDabs,
           stirP: state2.stirP
@@ -13183,6 +13389,7 @@ body.tagmode .bk .tag {
         knife: knife2,
         audio: audio2,
         onComplete() {
+          recipeActions.push("half");
           for (const k in state2.counts) state2.counts[k] *= 0.5;
           state2.totalDabs = Object.values(state2.counts).reduce((a, b) => a + b, 0);
           recomputeMean();
@@ -13400,6 +13607,26 @@ body.tagmode .bk .tag {
     setPaintHexList(paints, curT.paints, "q");
     customPaintsActive = true;
   }
+  // Recover old saves on their original palette before admitting the round.
+  if (curT && !isPerfectRecipe(curT.rgb, curT.rec, paints)) {
+    const rec = {};
+    if (Array.isArray(curT.rgb)) bestReach(curT.rgb, JAR_ORDER.map(i => paints[i].hex), false, rec);
+    if (isPerfectRecipe(curT.rgb, rec, paints)) {
+      curT.rec = rec;
+      store.set("cm_match_cur", curT);
+    } else {
+      const solved = curT.custom && /^#[0-9a-f]{6}$/i.test(curT.hex) && pickPaintsForHex(curT.hex, orig9);
+      if (solved) {
+        setPaintHexList(paints, solved.list, "q");
+        customPaintsActive = true;
+        Object.assign(curT, {rgb: hex2rgb(lc(curT.hex)), rec: solved.rec, paints: solved.list});
+        store.set("cm_match_cur", curT);
+      } else {
+        curT = null;
+        ensureTarget();
+      }
+    }
+  }
   let toastTimer = 0;
   function showToast(text) {
     const el = document.getElementById("toast");
@@ -13531,14 +13758,14 @@ body.tagmode .bk .tag {
     audio,
     getCurrentTarget: ensureTarget,
     isBusy: () => matchScreen.isBusy(),
-    onPlayCustomHex(hex, paintList) {
+    onPlayCustomHex(hex, paintList, rec) {
       setPaintHexList(paints, paintList, "q");
       customPaintsActive = true;
       targetGen.invalidateCache();
       curT = {
         hex,
         rgb: hex2rgb(lc(hex)),
-        rec: {},
+        rec,
         stage,
         free: 6,
         season: state.mSeason,
@@ -13630,7 +13857,11 @@ body.tagmode .bk .tag {
   function applyLang() {
     document.documentElement.lang = lang === "zht" ? "zh-Hant" : lang;
     document.title = CONFIG.match.appName;
-    document.getElementById("logo").textContent = CONFIG.match.appName;
+    document.querySelectorAll(".modeNav").forEach(nav => {
+      nav.ariaLabel = lang === "vi" ? "Chế độ chơi" : "Game mode";
+      nav.querySelector('[data-mode="mix"]').textContent = lang === "vi" ? "Pha tự do" : "Mix";
+      nav.querySelector('[data-mode="match"]').textContent = lang === "vi" ? "Pha theo mẫu" : "Match";
+    });
     document.querySelectorAll("[data-t]").forEach((el) => {
       el.textContent = t(el.dataset.t);
     });
@@ -13640,6 +13871,7 @@ body.tagmode .bk .tag {
     customHexModal.paintButton();
     matchScreen.renderTarget();
     matchScreen.drawLocalStats();
+    matchScreen.buildJars();
     matchScreen.updateCoach();
     if (swatchBook.isOpen()) swatchBook.show();
   }

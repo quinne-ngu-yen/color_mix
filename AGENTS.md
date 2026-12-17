@@ -10,12 +10,16 @@ Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hi�
 
 ## Trạng thái hiện tại
 
+- Hai trang HTML độc lập dùng cùng thanh chuyển chế độ, kiểu khay, nút và chiều rộng desktop. Khi sửa giao diện chung, cập nhật các khối CSS “Shared studio frame” và “Shared paint samples and result cards” trong cả hai file. Khay pha hiển thị tên lọ và số giọt cùng kiểu; thẻ kết quả dùng mẫu sơn nổi, tên màu và nút HEX.
+
+- Sau khi chấm trong Match, vùng lọ sơn hiển thị công thức màu đích cạnh công thức người chơi. Mỗi cột ghi số giọt từng màu, bước bỏ nửa nếu có và độ khớp. Màu thừa được tô cam ở cột người chơi, màu thiếu tô xanh ở cột tham chiếu, kèm số giọt lệch tính trên lượng còn lại. Chế độ Cứu màu hiển thị phần cần thêm, còn chuỗi ba đích hiển thị các bước tới chặng vừa chấm. Chỉ dùng công thức đạt 100% theo cách chấm Match. HEX tự chọn chỉ mở được khi tìm thấy công thức đạt 100%; đề lưu cũ được kiểm tra khi tải.
+
 - **Một hỗn hợp, ba đích** trong [match.html](./match.html) hiển thị trước ba màu. Sang đích tiếp giữ nguyên hỗn hợp thực tế, kể cả khi pha lệch. Người chơi được thêm sơn hoặc bỏ một nửa; điểm chuỗi là trung bình ba lần chấm và được tính riêng với Match thường.
 
 - Trong [match.html](./match.html), **Ca phục chế** dùng hai tranh canvas ngoại tuyến: Đồi chiều và Cánh buồm. Pha màu cho mảng khuyết rồi chấm để mở thanh so bản vá/tranh gốc. Điểm được tính riêng với Match thường.
 
 - Bản làm việc ngày 16/12/2026 gồm [index.html](./index.html) cho pha màu tự do và [match.html](./match.html) cho Match. Hai file chứa cả giao diện và JavaScript. [match/index.html](./match/index.html) chuyển người chơi sang cùng bản Match, giữ tham số URL và fragment.
-- Trong Match, kéo dao từ khay lên ô màu đích hoặc xuống các lọ để so trực tiếp màu đang pha. Thả tay sẽ giữ dao và màu sơn tại điểm thả. Khi đầu dao ra ngoài khay, thao tác kéo tạm dừng khuấy cho tới khi trở vào.
+- Trong Pha tự do và Match, dao giữ tại điểm thả cả trong lẫn ngoài khay. Trong Match, kéo dao từ khay lên ô màu đích hoặc xuống các lọ để so trực tiếp màu đang pha. Thả tay sẽ giữ dao và màu sơn tại điểm thả. Khi đầu dao ra ngoài khay, thao tác kéo tạm dừng khuấy cho tới khi trở vào.
 - Trong Match, người chơi có thể nhập màu đích bằng HEX. Khi trộn đủ, nút chấm điểm được bật. Thẻ kết quả chỉ xuất hiện sau khi bấm nút. Khi chỉnh luồng này, tìm hàm `revealResult` và trình xử lý click của `doneBtn` trong `match.html`.
 - Cả [index.html](./index.html) và [match.html](./match.html) đều có nút **Trộn tự động** (`#autoMixBtn`, điều khiển bởi `startAutoMix` / `cancelAutoMix`, cấu hình qua `CONFIG.autoMix` và `CONFIG.match.autoMix`). Nút này tự xoay dao trộn sơn trên canvas cho đến khi `stirP = 1`; trong `index.html` sau đó sẽ mở thẻ kết quả (`reveal`), còn trong `match.html` chỉ làm mượt màu và bật nút `halfBtn` / `doneBtn` (không tự mở thẻ kết quả). Tự động hủy nếu người chơi chạm kéo thủ công, thêm màu hoặc bấm Hoàn tác / Xóa.
 - Trong [match.html](./match.html), **Cứu màu pha sai** mở từ hàng chọn mùa. Mỗi đề có sẵn hỗn hợp 2 giọt và một màu đích tạo từ đúng 3 giọt bổ sung. Hoàn tác trả lại giọt, Chơi lại giữ đề, Màn tiếp tạo đề cứu mới. Điểm cứu màu được hiển thị riêng, ngoài bảng xếp hạng Match thường.
@@ -132,3 +136,44 @@ Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hi�
 - Đã thêm chuỗi có công thức tích lũy, ba ô mục tiêu, điểm mỗi đích và trung bình cuối chuỗi. Sang chặng giữ trường sơn thật, tỉ lệ sơn và lượng còn lại; Chơi lại cả chuỗi giữ nguyên bộ đích. Đã kiểm tra offline.
 - Kiểm tra hồi quy trên Brave ở 375 × 780: với lượt bốc lọ đầu tiên mỗi lần, pha 1 giọt lọ thứ nhất + 1 giọt lọ thứ hai, thêm 2 giọt lọ thứ ba ở đích hai, bỏ một nửa rồi thêm 2 giọt lọ thứ tư ở đích ba. Kết quả 100% cả ba chặng và trung bình 100,0%. Đã thử mang hỗn hợp sai sang chặng sau, hoàn tác tại ranh giới chặng, chơi lại cùng đề, tạo chuỗi mới và trở về đích thường; bộ đếm xếp hạng thường giữ nguyên.
 - Bàn giao: hoàn tất. `createChain` sinh ba đích, `renderChain` hiển thị tiến độ, nhánh `chain` trong `slideRound` chuyển chặng ngay trên khay hiện có.
+
+**2026-12-17 20:21 UTC+7 · Codex · Đã xong · Công thức tham chiếu sau khi chấm Match**
+
+- Kiểm tra bộ sinh đề, bộ giải HEX và màn kết quả của từng chế độ trong `match.html`.
+- Đã giữ công thức sinh đề của Match thường, mùa, HEX và các thử thách; phần kết quả dùng tên màu, số giọt và bước bỏ nửa khi cần. Đã kiểm tra điểm của công thức và việc ẩn lại khi Sửa lại.
+- Kiểm tra offline trên Brave ở 375 × 780: Match thường, 3 giọt cộng thêm ở Cứu màu, Ca phục chế, cả ba chặng của chuỗi, nhập HEX mới và tải lại đề cũ thiếu công thức. Với #E8456B hiển thị công thức 100% có bước bỏ nửa; #FF0000 hiển thị công thức gần đúng 81%. Công thức nằm phía trên hàng điều khiển và ẩn lại sau Sửa lại. JS nội tuyến hợp lệ.
+- Bàn giao: hoàn tất. Bộ sinh đề giữ `rec` theo chỉ số lọ sơn; `renderReferenceRecipe` dùng cùng phép trộn và chấm điểm với trò chơi.
+
+**2026-12-17 20:26 UTC+7 · Codex · Đã xong · So sánh công thức sau chấm**
+
+- Phạm vi: hai cột công thức, ghi lại màu đã thêm và bước bỏ nửa trong Match; kiểm tra Hoàn tác và Sửa lại.
+- Đã đặt hai công thức cạnh nhau với điểm riêng, dùng cùng thứ tự lọ trong từng nhóm nguyên liệu. Lịch sử thao tác giữ các bước bỏ nửa và chuyển chặng, cắt lại đúng vị trí khi hoàn tác.
+- Đã kiểm tra trên Brave ở 375 × 780: hai cột nằm cạnh nhau sau khi chấm, ẩn khi Sửa lại; thêm giọt, bỏ nửa và hoàn tác cập nhật đúng. Đã thử cả Cứu màu, Ca phục chế, ba chặng liên tiếp, HEX và đề lưu cũ; không có lỗi JavaScript.
+
+**2026-12-17 20:28 UTC+7 · Codex · Đã xong · Tô nổi số giọt pha lệch**
+
+- Phạm vi: vùng kết quả của renderReferenceRecipe trong match.html, so lượng sơn còn lại của từng màu sau khi chấm.
+- Đã thêm nhãn thừa vào cột người chơi, thiếu vào cột tham chiếu theo số giọt thực còn trên khay. Đã kiểm tra trên Brave ở 375 × 780 trong chế độ ba đích: thiếu 1 giọt, sửa lại pha đúng hết, thêm thừa 1 giọt, bỏ nửa rồi chấm lại thấy hai màu thiếu 0,5 và một màu thừa 0,5 giọt.
+
+**2026-12-17 20:30 UTC+7 · Codex · Đã xong · Đồng bộ giao diện hai trang**
+
+- Phạm vi: đầu trang, chuyển chế độ, khung khay và nút điều khiển trong index.html và match.html.
+- Đã đồng bộ thanh chuyển chế độ, nhóm nút, khung khay, khoảng cách và chiều rộng desktop; nhãn công cụ thu gọn trên điện thoại.
+- Đã kiểm tra trên Brave ở 320 × 660, 375 × 780 và 1280 × 850: chọn màu, mở bàn pha, chuyển sang Match, mở bảng điểm và quay lại. Thanh đầu trang cao 44 px ở cả ba màn, các nút nằm trong khung, không có lỗi JavaScript.
+
+**2026-12-17 20:33 UTC+7 · Codex · Đã xong · Đồng bộ lọ sơn và thẻ màu**
+
+- Phạm vi: kiểu lọ sơn, tên màu, huy hiệu số giọt và thành phần kết quả trong index.html và match.html.
+- Đã thêm tên lọ vào khay Match, thống nhất mẫu sơn, bộ đếm, tên màu, nút HEX và khung thẻ; Match giữ hai mẫu song song và điểm.
+- Brave ở 375 × 780 và 1280 × 850: chọn sơn và trộn tự động ở hai trang, so kiểu nhãn lọ và khung thẻ, xác nhận đủ chín tên lọ ở Match. Thẻ Match chỉ mở sau khi chấm, hiển thị hai ảnh và hai nút HEX, ẩn khi Sửa lại. Không có lỗi JavaScript.
+
+**2026-12-17 20:36 UTC+7 · Codex · Đã xong · Giữ dao khi so màu trong Pha tự do và chỉ dùng công thức 100% trong Match**
+
+- Phạm vi: bộ điều khiển dao trong index.html, kiểm tra đề HEX và công thức hiển thị của match.html.
+- Đã tích hợp kéo dao ngoài khay, giữ tư thế sau thả và bỏ qua khuấy khi qua mép. Match kiểm tra công thức bằng mixColors và scoreOf trước khi nhận HEX, phục hồi đề cũ hoặc tạo đề cùng màn khi không có lời giải.
+- Đề HEX cũ thiếu công thức được thử tạo lại bảng sơn cho chính mã đó trước khi chuyển về đề thường. Đã thử dao bằng chuột và cảm ứng trên Brave; đã xác nhận #FF0000 bị chặn cả khi nhấn Enter, còn #E8456B pha theo công thức (gồm bước bỏ nửa) được chấm 100%. Đề lưu cũ không có lời giải đã chuyển sang đề có công thức đạt 100%.
+
+**2026-12-17 20:42 UTC+7 · Codex · Đã xong · Cầm lại dao tại điểm thả ngoài khay**
+
+- Kiểm tra vị trí đầu dao khi nhấc tay và khi cầm lại ở cán trong index.html.
+- Đã dùng tọa độ pointerup làm điểm thả cuối và giữ độ lệch điểm cầm khi nhấn vào cán dao đã thả. Đã thử trên Brave bằng chuột và cảm ứng giả lập: kéo qua lọ sơn, thả trên đầu trang, cầm cán và kéo tiếp. Đầu dao giữ đúng vị trí trong sai số dưới 2 px khi thả và cầm lại.
