@@ -3357,6 +3357,7 @@ header .pill { min-height:32px; }
     // Lazy pagination batch size for Your Colors & Swatch Book
     // Colormatching game settings (match.html)
     match: {
+      rankingScriptUrl: "", // Paste the Apps Script web app /exec URL here.
       appName: "Colormatching",
       maxDabs: 0,
       // 0 = unlimited paint drops in normal Match (Rescue mode keeps its own rescueLimit)
@@ -11622,15 +11623,26 @@ header .pill { min-height:32px; }
         const scores = p.pending.slice(0, 64);
         const send = p.name && (scores.length || p.rename);
         try {
-          const response = await fetch("/api/match-ranking", {
+          const scriptUrl = CONFIG.match.rankingScriptUrl.trim();
+          const options = scriptUrl ? {
+            method: "POST",
+            // A simple cross-origin POST works with Apps Script's redirect to the JSON response.
+            credentials: "omit",
+            headers: { "Content-Type": "text/plain;charset=UTF-8" },
+            body: JSON.stringify({ token, name: send ? p.name : "", scores: send ? scores : [] })
+          } : {
             method: send ? "POST" : "GET",
             headers: { "X-Player-Token": token, ...send && { "Content-Type": "application/json" } },
-            body: send ? JSON.stringify({ name: p.name, scores }) : void 0,
-            signal: AbortSignal.timeout(8e3)
+            body: send ? JSON.stringify({ name: p.name, scores }) : void 0
+          };
+          const response = await fetch(scriptUrl || "/api/match-ranking", {
+            ...options, signal: AbortSignal.timeout(scriptUrl ? 30000 : 8000)
           });
           if (!response.ok) throw Error();
           const result = await response.json();
           if (!Array.isArray(result.items)) throw Error();
+          if (scriptUrl && send && (!Array.isArray(result.ack) ||
+              !scores.every(s => result.ack.includes(s.id)))) throw Error();
           board = result;
           unavailable = false;
           if (send) {
@@ -13232,7 +13244,9 @@ header .pill { min-height:32px; }
         T0.best = sc.pct;
         store.set("cm_match_cur", T0);
       }
-      if (!rescue && !T0.custom) {
+      if (!rescue && !T0.custom && !T0.ranked) {
+        T0.ranked = true;
+        store.set("cm_match_cur", T0);
         onScore(sc.pct);
         localStats = { n: localStats.n + 1, sum: localStats.sum + sc.pct };
         store.set("cm_mstats", localStats);

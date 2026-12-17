@@ -27,7 +27,7 @@ Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hi�
 - Giới hạn số lượng màu đã được bỏ ở chế độ tự do và Match thường: trong [index.html](./index.html) đặt `CONFIG.maxDistinctColors: 0` (chọn bao nhiêu màu khác nhau tùy ý, thanh `#jars` cuộn ngang gọn); trong [match.html](./match.html) đặt `CONFIG.match.maxDabs: 0` (thả không giới hạn phần sơn ở Match thường, riêng chế độ **Cứu màu pha sai** vẫn giữ `rescueLimit = 3`).
 - Cả [index.html](./index.html) và [match.html](./match.html) đều có nút bật/tắt bóng phần trộn màu (`#glossBtn` ở góc phải trên `#dishBox`, cấu hình `CONFIG.mixGlossToggle` / `CONFIG.match.mixGlossToggle`, lưu chung qua `localStorage` khóa `cm_mix_gloss`). Khi tắt bóng (`renderer.setGloss(false)`), khay trộn bỏ bóng đổ nền (`sa`), đổ sáng/phản chiếu 3D (`lightPx`), viền tối (`ed`) và bóng khung `#dish` (`.no-gloss`) để hiển thị màu pha phẳng đúng sắc độ thực; dữ liệu nét khuấy vẫn được giữ nguyên khi bật lại.
 - Cả [index.html](./index.html) và [match.html](./match.html) đều có nút **Sửa lại** (`#editBtn`, cấu hình `CONFIG.editAfterDone` / `CONFIG.match.editAfterDone`, nhãn 15 ngôn ngữ `EDIT_LABELS`) sau khi làm xong: trong [match.html](./match.html), bấm `✏️ Sửa lại` (`editCurrentMix`) mở khóa bàn pha ngay trên mảng sơn hiện tại (giữ nguyên sơn trên khay, số giọt và lịch sử Hoàn tác; tương thích Match thường, HEX tự chọn, **Cứu màu pha sai**, **Ca phục chế** và **Một hỗn hợp, ba đích**); trong [index.html](./index.html), bấm `✏️ Sửa lại` (`onEditMix`) quay lại màn hình chọn màu mà vẫn giữ nguyên bộ màu gốc và công thức `state.sel` / `state.selOrder` vừa pha.
-- Bảng xếp hạng dùng API cùng máy chủ tại `/api/match-ranking`. File HTML có thể mở trực tiếp để chơi offline. Khi kiểm tra bảng điểm nhiều người, cần dùng máy chủ có API.
+- Bảng xếp hạng Match dùng Google Sheets khi CONFIG.match.rankingScriptUrl có URL /exec, hoặc API cùng máy chủ /api/match-ranking khi để trống. Xem [README.md](./README.md) và [Code.gs](./apps-script/Code.gs). Mỗi đề thường tính một lần. Mở file HTML trực tiếp để chơi offline.
 - Workspace hiện không có `src/`, `server/`, `package.json` hoặc `dist/`. Các lượt trước từng dùng cấu trúc Vite đó. Nếu source module được đưa trở lại, ghi rõ file nào là nguồn chỉnh sửa và lệnh nào tạo lại HTML.
 
 ## Nhật ký bàn giao
@@ -177,3 +177,10 @@ Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hi�
 
 - Kiểm tra vị trí đầu dao khi nhấc tay và khi cầm lại ở cán trong index.html.
 - Đã dùng tọa độ pointerup làm điểm thả cuối và giữ độ lệch điểm cầm khi nhấn vào cán dao đã thả. Đã thử trên Brave bằng chuột và cảm ứng giả lập: kéo qua lọ sơn, thả trên đầu trang, cầm cán và kéo tiếp. Đầu dao giữ đúng vị trí trong sai số dưới 2 px khi thả và cầm lại.
+
+**2026-12-17 20:50 UTC+7 · Codex · Đã xong · Bảng xếp hạng Google Sheets**
+
+- Phạm vi: đồng bộ bảng hạng trong match.html, web app Apps Script và hướng dẫn GitHub Pages trong README.md.
+- Đã thêm endpoint cấu hình, POST text/plain, kiểm tra xác nhận trước khi dọn hàng đợi; Apps Script ghi theo lô có khóa, bỏ lượt trùng, tính hạng từ ba lượt.
+- Đã lưu cờ ranked cho đề thường để Sửa lại/Làm lại không tăng số lượt, thêm các bước triển khai, kiểm tra ẩn danh và đối chiếu ba đề trên Pages vào README.md.
+- Đã kiểm tra bằng Node với dịch vụ Sheets và fetch giả lập: tạo sheet hai lần, loại điểm ngoài khoảng, ngưỡng ba lượt, điểm trung bình, đổi tên, hạng giữa hai người, giữ hàng đợi khi thiếu xác nhận và gửi lại không trùng. Chưa kiểm tra dịch vụ thật; chủ Sheet cần triển khai và điền URL /exec.
