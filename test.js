@@ -137,7 +137,10 @@ test("All JS files and Apps Script pass syntax check and CM imports match export
   // Check CM import/export order per HTML page
   for (const page of ["index.html", "match.html"]) {
     const html = read(page);
-    const scripts = [...html.matchAll(/<script\s+src="\.\/([^"]+)"/g)].map((m) => m[1]);
+    const scripts = [...html.matchAll(/<script\s+src="\.\/([^"?#]+)(?:\?[^"]*)?"/g)].map((m) => m[1]);
+    const vers = [...html.matchAll(/(?:href|src)="\.\/(?:css|js)\/[^"?#]+\?v=([^"]+)"/g)].map((m) => m[1]);
+    assert.ok(vers.length >= scripts.length + 3, `${page} should attach ?v= cache-busting tags to all CSS/JS assets`);
+    assert.equal(new Set(vers).size, 1, `${page} CSS/JS ?v= tags must all match`);
     const available = new Set();
     for (const rel of scripts) {
       const src = read(rel);

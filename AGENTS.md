@@ -287,7 +287,7 @@ Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hi�
 - Kiểm tra —
   - `node test.js`: **12 passed, 0 failed** (mã thoát `0`).
   - Brave headless trên `file://index.html`, `file://match.html` và `file://match.html?q=...` (chứa `#E8456B`, tên `Minh`, lời nhắn tiếng Việt): **0 lỗi console**, hiển thị đúng nút `#photoPickBtn`, nạp chính xác màu đích `#E8456B` và hiển thị lời nhắn người đố.
-- Bàn giao — Đã hoàn tất. Chưa `git commit`/`push`.
+- Bàn giao — Đã hoàn tất. Đã push trong commit `0a62da4`.
 
 **2026-12-18 00:44 UTC+7 · Antigravity · Đã xong · Sửa hiển thị Bảng xếp hạng trên máy tính & thêm nút xóa từng màu trong bảng màu**
 
@@ -301,4 +301,15 @@ Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hi�
 - Kiểm tra —
   - `node test.js`: **13 passed, 0 failed** (mã thoát `0`).
   - Brave headless trên `file://index.html` và `file://match.html`: **0 lỗi console**, `cm-loading` gỡ sạch, dựng đủ 9 lọ sơn.
-- Bàn giao — Đã hoàn tất. Chưa `git commit`/`push`.
+- Bàn giao — Đã hoàn tất. Đã push trong commit `0a62da4`.
+
+**2026-12-18 00:49 UTC+7 · Antigravity · Đã xong · Sửa lỗi lệch cache JS/CSS trên GitHub Pages (`createPhotoPicker is not a function`)**
+
+- Phạm vi và thay đổi thực tế —
+  - Nguyên nhân: GitHub Pages trả cache HTTP (`max-age=600`) cho file tĩnh; khi push thêm export mới (`createPhotoPicker`) trong `js/modals.js`, trình duyệt vẫn giữ bản `js/modals.js` cũ trong cache trong khi tải bản `js/mix.js` mới, gây `Uncaught TypeError: createPhotoPicker is not a function`.
+  - [index.html](./index.html) & [match.html](./match.html): gắn đồng nhất `?v=20261218a` cho toàn bộ `<link rel="stylesheet">` và `<script src>` để ép trình duyệt tải đồng bộ trọn bộ CSS/JS mới mỗi lần deploy (vẫn chạy hoàn toàn bình thường trên `file://`).
+  - [test.js](./test.js): cập nhật kiểm tra import/export `CM` để đọc `<script src>` có `?v=...` và khẳng định mọi tài nguyên CSS/JS trong cùng trang dùng chung một mã phiên bản `?v=`.
+- Kiểm tra —
+  - `node test.js`: **13 passed, 0 failed**.
+  - Brave headless trên `file://index.html` và `file://match.html`: **0 lỗi console**, `cm-loading` gỡ sạch, dựng đủ 9 lọ sơn.
+- Bàn giao — Đã hoàn tất. Lưu ý cho các đợt push sau: khi sửa JS/CSS, tăng chuỗi `?v=...` trong cả `index.html` và `match.html` để tránh lệch cache trình duyệt trên GitHub Pages.
