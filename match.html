@@ -1122,6 +1122,10 @@ body.tagmode .bk .tag {
 #rankList th, #rankList td { padding:6px 4px; text-align:start; overflow-wrap:anywhere; }
 #rankList th { font-size:12px; background:var(--surface); }
 #rankList :is(td,th):nth-child(n+3) { text-align:end; }
+#rankList th button { font:inherit; color:inherit; background:none; border:0; padding:4px 0; text-align:inherit; cursor:pointer; }
+#rankList th button::after { content:" ↕"; }
+#rankList th[aria-sort="ascending"] button::after { content:" ↑"; }
+#rankList th[aria-sort="descending"] button::after { content:" ↓"; }
 #rankList tr.self { background:var(--accent-top); }
 #matchTools { align-items: center; flex-wrap: wrap; }
 #rankSummary { margin-right: auto; color: var(--muted); }
@@ -11574,6 +11578,8 @@ header .pill { min-height:32px; }
       token = freshId();
       store.set("cm_match_player_token", token);
     }
+    let sortKey = "avg";
+    let descending = true;
     let board = null, unavailable = false;
     const online = location.protocol !== "file:";
     wireDialog(id("rankDialog"));
@@ -11591,6 +11597,7 @@ header .pill { min-height:32px; }
       const summary = id("rankSummary");
       if (summary) summary.textContent = p.n ? t2(7) + " " + avg : "";
       const list = id("rankList");
+      const focusedKey = document.activeElement?.dataset?.rankSort;
       list.replaceChildren();
       if (!online || unavailable || !board || !board.items.length) {
         list.textContent = !online || unavailable ? t2(15) : !board ? "…" : t2(9);
@@ -11598,12 +11605,33 @@ header .pill { min-height:32px; }
       }
       const entries = [...board.items];
       if (board.me && !entries.some((e) => e.me)) entries.push(board.me);
+      entries.sort((a, b) => {
+        const aValid = Number.isFinite(a[sortKey]);
+        const bValid = Number.isFinite(b[sortKey]);
+        if (aValid !== bValid) return aValid ? -1 : 1;
+        const diff = aValid ? a[sortKey] - b[sortKey] : 0;
+        return (descending ? -diff : diff) || a.rank - b.rank;
+      });
       const table = document.createElement("table");
       const header = table.createTHead().insertRow();
-      for (const label of [t2(16), t2(10), avgLabel, roundsLabel]) {
+      for (const [label, key] of [[t2(16)], [t2(10)], [avgLabel, "avg"], [roundsLabel, "rounds"]]) {
         const th = document.createElement("th");
         th.scope = "col";
-        th.textContent = label;
+        if (key) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.dataset.rankSort = key;
+          button.textContent = label;
+          if (key === sortKey) th.setAttribute("aria-sort", descending ? "descending" : "ascending");
+          button.onclick = () => {
+            descending = key === sortKey ? !descending : true;
+            sortKey = key;
+            drawBoard();
+          };
+          th.append(button);
+        } else {
+          th.textContent = label;
+        }
         header.append(th);
       }
       const body = table.createTBody();
@@ -11616,6 +11644,7 @@ header .pill { min-height:32px; }
         row.insertCell().textContent = Number.isInteger(entry.rounds) ? entry.rounds : "—";
       }
       list.append(table);
+      if (focusedKey) list.querySelector(`button[data-rank-sort="${focusedKey}"]`)?.focus({preventScroll:true});
     }
     let requests = Promise.resolve();
     function sync() {
