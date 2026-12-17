@@ -27,6 +27,7 @@
     saveHandedness,
     loadPalettes,
     buildKeepMask,
+    removeSavedColor,
     createPaintField,
     createRenderer,
     createKnifeController,
@@ -40,6 +41,7 @@
     createCopyHex,
     bindCopyDelegation,
     createGlossController,
+    createPhotoPicker,
     applySeasonPaints,
     setPaintHexList,
     scoreOf,
@@ -47,6 +49,8 @@
     bestReach,
     isPerfectRecipe,
     pickPaintsForHex,
+    decodeChallenge,
+    createShareChallengeModal,
     createCustomHexModal,
     createRanking,
     runTossHalf,
@@ -324,6 +328,7 @@
     getStats,
     onSaveMixedColor,
     getCustomTagLabel,
+    formatChallengeBadge,
     layoutCanvas: layoutCanvas2
   }) {
     const appEl = document.getElementById("app");
@@ -819,7 +824,7 @@
       if (rescue) updateCounts();
       const T0 = getTarget();
       const nm = nameOf(T0.rgb)[getLang2()];
-      const customTag = T0.custom ? `<span class="myTag">🎨 ${getCustomTagLabel()}</span>` : "";
+      const customTag = T0.custom ? `<span class="myTag">${T0.challenge ? "💌" : "🎨"} ${esc(T0.challenge && formatChallengeBadge ? formatChallengeBadge(T0.challenge) : getCustomTagLabel())}</span>` : "";
       const hintHtml = CONFIG.match.hint !== false
         ? `<button type="button" id="hintBtn">💡 ${esc(ht("btn"))}</button>`
         : "";
@@ -1466,6 +1471,48 @@
   const showToast = createToast();
   const copyHex = createCopyHex(showToast, t);
   bindCopyDelegation(copyHex);
+
+  let challengeParamRaw = "";
+  try {
+    challengeParamRaw = new URLSearchParams(location.search).get("q") || "";
+  } catch (_) {}
+  function clearChallengeQuery() {
+    if (!challengeParamRaw) return;
+    challengeParamRaw = "";
+    try {
+      const u = new URL(location.href);
+      if (u.searchParams.has("q")) {
+        u.searchParams.delete("q");
+        history.replaceState(null, "", u.pathname + u.search + u.hash);
+      }
+    } catch (_) {}
+  }
+  if (challengeParamRaw) {
+    const ch = decodeChallenge(challengeParamRaw, orig9);
+    if (ch) {
+      setPaintHexList(paints, ch.list, "q");
+      customPaintsActive = true;
+      targetGen.invalidateCache();
+      curT = {
+        hex: ch.hex,
+        rgb: ch.rgb,
+        rec: ch.rec,
+        stage,
+        free: 6,
+        season: state.mSeason,
+        custom: true,
+        paints: ch.list,
+        best: null,
+        challenge: { from: ch.from, msg: ch.msg }
+      };
+      store.set("cm_match_cur", curT);
+    } else {
+      clearChallengeQuery();
+      setTimeout(() => {
+        showToast(lang === "vi" ? "Link đố không hợp lệ hoặc màu ngoài dải 100%." : "Invalid or unachievable challenge link.");
+      }, 250);
+    }
+  }
   const MATCH_GRIP_Y = 136;
   const MATCH_KNIFE_SCALE = 0.56;
   const audio = createAudioEngine();
@@ -1511,8 +1558,66 @@
     audio,
     paletteSheet,
     seasonPopover,
+    onDeleteColor({ hex, palId }) {
+      const res = removeSavedColor({ hex, palId, book: state.book, customs, pals: state.pals });
+      if (!res.removed) return;
+      if (res.scope === "all") {
+        state.book = res.book;
+        customs = res.customs;
+        store.set("cm_free_book", state.book);
+        store.set("cm_custom", customs);
+        store.set("cm_pals", state.pals);
+        showToast(lang === "vi" ? `Đã xóa màu ${hex.toUpperCase()}` : `Deleted ${hex.toUpperCase()}`);
+      } else {
+        store.set("cm_pals", state.pals);
+        const palTitle = res.palId === "fav" ? t("favName") : res.palName;
+        showToast(lang === "vi" ? `Đã gỡ ${hex.toUpperCase()} khỏi ${palTitle}` : `Removed ${hex.toUpperCase()} from ${palTitle}`);
+      }
+      audio.stickyClick(0.3);
+    },
     onSelectFromBook() {
       return false;
+    }
+  });
+  function applyCustomHexTarget(hex, paintList, rec) {
+    clearChallengeQuery();
+    setPaintHexList(paints, paintList, "q");
+    customPaintsActive = true;
+    targetGen.invalidateCache();
+    curT = {
+      hex,
+      rgb: hex2rgb(lc(hex)),
+      rec,
+      stage,
+      free: 6,
+      season: state.mSeason,
+      custom: true,
+      paints: paintList,
+      best: null
+    };
+    store.set("cm_match_cur", curT);
+    matchScreen.slideRound(false);
+  }
+  const shareModal = createShareChallengeModal({
+    getLang,
+    audio,
+    showToast,
+    isBusy: () => matchScreen.isBusy(),
+    getCurrentChallengeData() {
+      const T0 = ensureTarget();
+      return T0 ? { hex: T0.hex, paints: JAR_ORDER.map((i) => paints[i].hex) } : null;
+    }
+  });
+  const photoPicker = createPhotoPicker({
+    getLang,
+    audio,
+    getPaints: () => orig9,
+    mode: "match",
+    isBusy: () => matchScreen.isBusy(),
+    solveExact: (hex) => pickPaintsForHex(hex, orig9),
+    onPlayMatch: applyCustomHexTarget,
+    onShareChallenge(hex, list) {
+      shareModal.open({ hex, paints: list });
     }
   });
   const customHexModal = createCustomHexModal({
@@ -1521,23 +1626,9 @@
     audio,
     getCurrentTarget: ensureTarget,
     isBusy: () => matchScreen.isBusy(),
-    onPlayCustomHex(hex, paintList, rec) {
-      setPaintHexList(paints, paintList, "q");
-      customPaintsActive = true;
-      targetGen.invalidateCache();
-      curT = {
-        hex,
-        rgb: hex2rgb(lc(hex)),
-        rec,
-        stage,
-        free: 6,
-        season: state.mSeason,
-        custom: true,
-        paints: paintList,
-        best: null
-      };
-      store.set("cm_match_cur", curT);
-      matchScreen.slideRound(false);
+    onPlayCustomHex: applyCustomHexTarget,
+    onShareCustomHex(hex, list) {
+      shareModal.open({ hex, paints: list });
     }
   });
   const ranking = createRanking(getLang);
@@ -1555,6 +1646,7 @@
     seasonPopover,
     getTarget: ensureTarget,
     onSeasonChange(nextSeason) {
+      clearChallengeQuery();
       state.mSeason = nextSeason;
       store.set("cm_match_season", nextSeason);
       customPaintsActive = false;
@@ -1563,6 +1655,7 @@
       curT = null;
     },
     onNextStage() {
+      clearChallengeQuery();
       stage++;
       store.set("cm_match_stage", stage);
       if (curT && curT.custom) {
@@ -1599,6 +1692,7 @@
       }
     },
     getCustomTagLabel: () => customHexModal.getTagLabel(),
+    formatChallengeBadge: (ch) => shareModal.formatBadge(ch),
     layoutCanvas
   });
   const menuModals = createMenuModals({
@@ -1633,6 +1727,8 @@
     glossCtrl.updateButton();
     ranking.render();
     customHexModal.paintButton();
+    shareModal.paintButton();
+    photoPicker.paintButton();
     matchScreen.renderTarget();
     matchScreen.drawLocalStats();
     matchScreen.buildJars();

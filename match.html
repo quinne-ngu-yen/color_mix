@@ -53,7 +53,7 @@
       <button type="button" class="pill cfMenuBtn" id="mixMenuBtn" aria-haspopup="menu" aria-expanded="false"></button>
     </header>
 
-    <div id="mSeasonRow"><span id="mSeasonBtn"></span><button class="pill" id="chainToggle" type="button" aria-pressed="false"></button><button class="pill" id="restoreToggle" type="button" aria-pressed="false"></button><button class="pill" id="rescueToggle" type="button" aria-pressed="false"></button></div>
+    <div id="mSeasonRow"><span id="mSeasonBtn"></span><button class="pill" id="photoPickBtn" type="button"></button><button class="pill" id="shareChallengeBtn" type="button"></button><button class="pill" id="chainToggle" type="button" aria-pressed="false"></button><button class="pill" id="restoreToggle" type="button" aria-pressed="false"></button><button class="pill" id="rescueToggle" type="button" aria-pressed="false"></button></div>
     <div id="chainProgress" aria-live="polite" hidden></div>
     <div id="rescueStatus" aria-live="polite" hidden></div>
     <div id="mTarget"></div>
@@ -216,7 +216,79 @@
       <div id="mqNote"></div>
       <div class="row">
         <button type="button" class="btn ghost" id="mqCancel"></button>
+        <button type="button" class="btn ghost" id="mqShare" disabled></button>
         <button type="button" class="btn main" id="mqGo" disabled></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Photo eyedropper modal -->
+  <div class="ov" id="photoOv">
+    <div class="card photoCard">
+      <h2 id="photoTitle"></h2>
+      <input id="photoFile" type="file" accept="image/*" hidden />
+      <div id="photoDrop" class="photoDrop" role="button" tabindex="0">
+        <div class="phDropIco">🖼️</div>
+        <div id="photoDropTitle" class="phDropTitle"></div>
+        <div id="photoDropSub" class="phDropSub"></div>
+      </div>
+      <div id="photoStage" class="photoStage" hidden>
+        <div class="phStageTop">
+          <span id="photoHint" class="phHint"></span>
+          <button type="button" class="pill" id="photoChangeBtn"></button>
+        </div>
+        <div class="phCanvasWrap">
+          <canvas id="photoCanvas"></canvas>
+          <div id="photoPin" class="phPin" hidden></div>
+        </div>
+      </div>
+      <div id="photoResult" class="photoResult" hidden>
+        <div class="phResTop">
+          <div id="photoSw" class="phSw"></div>
+          <div class="phResInfo">
+            <div id="photoName" class="phName"></div>
+            <div class="phResMeta">
+              <button type="button" id="photoHex" class="resultHex"></button>
+              <span id="photoSeason" class="phSeason"></span>
+            </div>
+          </div>
+        </div>
+        <div id="photoRecipe" class="phRecipe" hidden></div>
+        <div id="photoStatus" class="phStatus" hidden></div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn ghost" id="photoClose"></button>
+        <button type="button" class="btn ghost" id="photoShareBtn" disabled></button>
+        <button type="button" class="btn main" id="photoActionBtn" disabled></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Share challenge link modal -->
+  <div class="ov" id="shareQOv">
+    <div class="card shareCard">
+      <h2 id="sqTitle"></h2>
+      <p id="sqSub" class="sqSub"></p>
+      <div class="sqPreview">
+        <div id="sqSw" class="sqSw"></div>
+        <div class="sqInfo">
+          <div id="sqName" class="sqName"></div>
+          <div id="sqHex" class="sqHex"></div>
+        </div>
+      </div>
+      <label class="sqField">
+        <span id="sqFromLbl"></span>
+        <input id="sqFrom" maxlength="18" autocomplete="nickname" />
+      </label>
+      <label class="sqField">
+        <span id="sqMsgLbl"></span>
+        <input id="sqMsg" maxlength="60" autocomplete="off" />
+      </label>
+      <input id="sqUrl" class="sqUrl" readonly aria-label="Challenge link" />
+      <div class="row">
+        <button type="button" class="btn ghost" id="sqClose"></button>
+        <button type="button" class="btn ghost" id="sqNativeShare" hidden></button>
+        <button type="button" class="btn main" id="sqCopy"></button>
       </div>
     </div>
   </div>

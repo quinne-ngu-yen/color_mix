@@ -30,6 +30,10 @@ header .pill { min-height:32px; }
 
 /* Shared paint samples and result cards, embedded for offline play. */
 #jars .jar { flex:0 0 54px; max-width:54px; gap:4px; }
+@media (min-width:600px) {
+  #jars { max-width:640px !important; }
+  #jars .jar { flex:0 0 64px; max-width:64px; }
+}
 #jars .jar .nm {
   display:block; max-width:100%; font:800 10px/1.25 var(--font-body);
   text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;

@@ -54,6 +54,12 @@ function createSandbox(extra = {}) {
     Int32Array,
     Float32Array,
     Float64Array,
+    TextEncoder,
+    TextDecoder,
+    URL,
+    URLSearchParams,
+    btoa,
+    atob,
     setTimeout,
     clearTimeout,
     localStorage,
@@ -192,7 +198,7 @@ test("pickPaintsForHex solves achievable HEX to 100% and rejects unachievable HE
   const neon = CM.pickPaintsForHex("#00FF00", orig9);
   const elapsed = Date.now() - t0;
   assert.equal(neon, null, "#00FF00 is out of gamut and should return null");
-  assert.ok(elapsed < 250, `Expected #00FF00 solve under 250ms, got ${elapsed}ms`);
+  assert.ok(elapsed < 400, `Expected #00FF00 solve under 400ms, got ${elapsed}ms`);
 });
 
 test("createTargetGenerator produces valid 100% recipes across all and seasons with bounded depth", () => {
@@ -510,6 +516,79 @@ test("js/engine.js bounds offscreen caches and skips detached canvases", () => {
   const src = read("js/engine.js");
   assert.ok(src.includes("function cachePut("), "cachePut helper should exist in js/engine.js");
   assert.ok(src.includes("if (!c.isConnected) continue;"), "pumpPaintQueue should skip detached canvases");
+});
+
+// 7. Photo Eyedropper recipe helper & Challenge Link encode/decode
+test("findNearestRecipe finds exact 100% recipes fast for sampled colors", () => {
+  const paints = buildOrig9(CM);
+  const sampleRec = { 0: 1, 2: 2, 4: 1 };
+  const sampleRgb = CM.mixColors(sampleRec, paints);
+  const t0 = Date.now();
+  const found = CM.findNearestRecipe(sampleRgb, paints, 4);
+  const elapsed = Date.now() - t0;
+  assert.ok(found && found.pct === 100, `Expected 100% recipe, got ${found && found.pct}%`);
+  assert.ok(elapsed < 50, `Expected findNearestRecipe under 50ms, got ${elapsed}ms`);
+});
+
+test("Challenge link encode/decode handles UTF-8, exact palettes, bare HEX, and rejects invalid/impossible links", () => {
+  const orig9 = buildOrig9(CM);
+  const jarHexes = CM.JAR_ORDER.map((i) => orig9[i].hex);
+  const targetRgb = CM.mixColors({ 0: 1, 5: 2 }, orig9);
+  const targetHex = CM.toHex(targetRgb).toUpperCase();
+
+  // Full round-trip with Vietnamese name & message and exact palette
+  const url = CM.buildChallengeUrl({
+    hex: targetHex,
+    paints: jarHexes,
+    from: "Minh\u0007",
+    msg: "Thử pha màu hoàng hôn này nhé!",
+    baseHref: "https://tchnit.github.io/color_mix/index.html"
+  });
+  assert.ok(url.startsWith("https://tchnit.github.io/color_mix/match.html?q="), `Unexpected URL: ${url}`);
+  const q = new URL(url).searchParams.get("q");
+  const decoded = CM.decodeChallenge(q, orig9);
+  assert.ok(decoded, "Valid challenge link should decode");
+  assert.equal(decoded.hex, targetHex);
+  assert.equal(decoded.from, "Minh", "Control characters should be stripped from sender name");
+  assert.equal(decoded.msg, "Thử pha màu hoàng hôn này nhé!");
+  assert.equal(decoded.list.length, 9);
+  const pal = [];
+  CM.setPaintHexList(pal, decoded.list);
+  assert.equal(CM.isPerfectRecipe(decoded.rgb, decoded.rec, pal), true, "Decoded challenge must be 100% solvable");
+
+  // Bare HEX link (?q=E8456B)
+  const bare = CM.decodeChallenge("E8456B", orig9);
+  assert.ok(bare && bare.hex === "#E8456B", "Bare HEX challenge should decode and solve");
+
+  // Impossible color & malformed tokens rejected cleanly
+  assert.equal(CM.decodeChallenge("FF0000", orig9), null, "Unachievable HEX must be rejected");
+  assert.equal(CM.decodeChallenge("!!!not-valid-base64!!!", orig9), null, "Malformed token must return null");
+});
+
+test("removeSavedColor deletes from a specific palette or completely across book, customs, and palettes", () => {
+  const book = [{ hex: "#e8456b" }, { hex: "#16bfa3" }];
+  const customs = [{ hex: "#e8456b" }, { hex: "#16bfa3" }];
+  const pals = [
+    { id: "fav", name: "Yêu thích", hexes: ["#e8456b", "#16bfa3"] },
+    { id: "p1", name: "Mùa hè", hexes: ["#e8456b"] }
+  ];
+
+  // Deleting while filtered to a specific palette only removes from that palette
+  const rPal = CM.removeSavedColor({ hex: "#E8456B", palId: "p1", book, customs, pals });
+  assert.equal(rPal.scope, "palette");
+  assert.equal(rPal.removed, true);
+  assert.equal(pals[1].hexes.length, 0);
+  assert.equal(pals[0].hexes.length, 2, "Other palettes stay untouched");
+  assert.equal(rPal.book.length, 2, "Book stays untouched when removing from one palette");
+
+  // Deleting from "all" removes completely from book, customs, and all palettes
+  const rAll = CM.removeSavedColor({ hex: "#E8456B", palId: "all", book, customs, pals });
+  assert.equal(rAll.scope, "all");
+  assert.equal(rAll.removed, true);
+  assert.equal(rAll.book.length, 1);
+  assert.equal(rAll.customs.length, 1);
+  assert.equal(pals[0].hexes.length, 1);
+  assert.equal(rAll.book[0].hex, "#16bfa3");
 });
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed\n`);

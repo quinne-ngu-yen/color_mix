@@ -755,6 +755,80 @@ body.tagmode .bk .tag {
   transform: scale(0.9);
 }
 
+/* Per-color delete button in Swatch Book & My Colors */
+.delSw {
+  position: absolute;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #8c8277;
+  box-shadow: 0 1px 4px rgba(40, 30, 20, 0.18);
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.14s, color 0.14s, transform 0.12s, opacity 0.14s;
+}
+
+.bk .delSw {
+  top: 6px;
+  left: 6px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  font-size: 14px;
+  opacity: 0.85;
+}
+
+#selCustom .jar .delSw {
+  top: 12px;
+  left: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  font-size: 12px;
+  opacity: 0.82;
+}
+
+@media (hover: hover) {
+  .bk .delSw,
+  #selCustom .jar .delSw {
+    opacity: 0.35;
+  }
+  .bk:hover .delSw,
+  .bk .delSw:focus-visible,
+  .bk .delSw.q,
+  #selCustom .jar:hover .delSw,
+  #selCustom .jar .delSw:focus-visible,
+  #selCustom .jar .delSw.q {
+    opacity: 1;
+  }
+}
+
+.delSw:hover {
+  background: #fdeceb;
+  color: #c93424;
+}
+
+.delSw.q {
+  background: #d93829;
+  color: #fff;
+  font-size: 11px;
+  padding: 0 8px;
+}
+
+#selCustom .jar .delSw.q {
+  font-size: 11px;
+  padding: 0 6px;
+}
+
+.delSw:active {
+  transform: scale(0.9);
+}
+
 /* Season selector button & popover */
 #custSeasonChips {
   align-items: center;
@@ -2014,4 +2088,281 @@ body.tagmode .bk .tag {
   color: #8a8580;
   text-align: center;
   letter-spacing: 0.04em;
+}
+
+/* ==========================================================================
+   Photo Eyedropper Modal & Quick Share Button
+   ========================================================================== */
+#rerollRow {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#selScreen #photoPickBtn {
+  border: 1px solid var(--border-soft);
+  background: var(--panel);
+  border-radius: 99px;
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #4a433c;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(60, 40, 20, 0.05);
+}
+
+#selScreen #photoPickBtn:active {
+  transform: scale(0.96);
+}
+
+#ncShare {
+  border: 0;
+  background: var(--surface);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 15px;
+  cursor: pointer;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s;
+}
+
+#ncShare:active {
+  transform: scale(0.92);
+}
+
+#photoOv .photoCard {
+  max-width: 480px;
+  max-height: 88dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#photoOv .photoCard h2 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.photoDrop {
+  border: 2px dashed var(--border-soft);
+  border-radius: 16px;
+  background: #faf8f4;
+  padding: 28px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.photoDrop:hover,
+.photoDrop.over {
+  border-color: #d48c46;
+  background: #fff7ec;
+}
+
+.phDropIco {
+  font-size: 34px;
+  line-height: 1;
+  margin-bottom: 8px;
+}
+
+.phDropTitle {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.phDropSub {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.photoStage {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.phStageTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.phHint {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.phCanvasWrap {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #f1ede7;
+  border: 1px solid var(--border-soft);
+  touch-action: none;
+  user-select: none;
+}
+
+#photoCanvas {
+  display: block;
+  max-width: 100%;
+  max-height: 36dvh;
+  width: auto;
+  height: auto;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.phPin {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background: var(--c, #fff);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.45), 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.photoResult {
+  background: #f8f5f0;
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.phResTop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.phSw {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  flex: none;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.phResInfo {
+  min-width: 0;
+  flex: 1;
+}
+
+.phName {
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.phResMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 3px;
+}
+
+.phSeason {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.phRecipe {
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  padding-top: 8px;
+}
+
+.phRecHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.phRecHead small {
+  font-weight: 800;
+  color: #8b5d16;
+}
+
+.phRecParts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.phRecParts span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 99px;
+  padding: 2px 8px 2px 5px;
+}
+
+.phRecParts i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.16);
+}
+
+.phStatus {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--muted);
+}
+
+.phStatus.ok {
+  background: #ebf8ef;
+  color: #1c6b3b;
+}
+
+.phStatus.bad {
+  background: #fdeee6;
+  color: #c4531f;
+}
+
+#photoOv .row {
+  margin-top: 0;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+#photoOv .row .btn[disabled] {
+  opacity: 0.4;
+  pointer-events: none;
 }

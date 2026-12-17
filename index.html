@@ -48,6 +48,7 @@
             <button type="button" id="ncHex" class="resultHex"></button>
             <div id="ncSeason"></div>
           </div>
+          <button type="button" id="ncShare" title="Challenge link" aria-label="Challenge link">🔗</button>
           <button type="button" id="ncFav">♡</button>
         </div>
 
@@ -177,6 +178,7 @@
     <div id="selHead"><h2 id="selTitle"></h2></div>
     <div id="rerollRow">
       <button type="button" id="rerollBtn"><span class="ri">↻</span><span id="rerollTxt"></span></button>
+      <button type="button" id="photoPickBtn"></button>
     </div>
 
     <div id="selJars"></div>
@@ -202,6 +204,48 @@
       <button type="button" class="btn ghost" id="randBtn" aria-label="Random" title="Random">🎲</button>
       <button type="button" class="btn ghost" id="randNewBtn" aria-label="Random new colors" title="Random new colors">✨</button>
       <button type="button" class="btn main" id="goBtn"></button>
+    </div>
+  </div>
+
+  <!-- Photo eyedropper modal -->
+  <div class="ov" id="photoOv">
+    <div class="card photoCard">
+      <h2 id="photoTitle"></h2>
+      <input id="photoFile" type="file" accept="image/*" hidden />
+      <div id="photoDrop" class="photoDrop" role="button" tabindex="0">
+        <div class="phDropIco">🖼️</div>
+        <div id="photoDropTitle" class="phDropTitle"></div>
+        <div id="photoDropSub" class="phDropSub"></div>
+      </div>
+      <div id="photoStage" class="photoStage" hidden>
+        <div class="phStageTop">
+          <span id="photoHint" class="phHint"></span>
+          <button type="button" class="pill" id="photoChangeBtn"></button>
+        </div>
+        <div class="phCanvasWrap">
+          <canvas id="photoCanvas"></canvas>
+          <div id="photoPin" class="phPin" hidden></div>
+        </div>
+      </div>
+      <div id="photoResult" class="photoResult" hidden>
+        <div class="phResTop">
+          <div id="photoSw" class="phSw"></div>
+          <div class="phResInfo">
+            <div id="photoName" class="phName"></div>
+            <div class="phResMeta">
+              <button type="button" id="photoHex" class="resultHex"></button>
+              <span id="photoSeason" class="phSeason"></span>
+            </div>
+          </div>
+        </div>
+        <div id="photoRecipe" class="phRecipe" hidden></div>
+        <div id="photoStatus" class="phStatus" hidden></div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn ghost" id="photoClose"></button>
+        <button type="button" class="btn ghost" id="photoShareBtn" disabled></button>
+        <button type="button" class="btn main" id="photoActionBtn" disabled></button>
+      </div>
     </div>
   </div>
 

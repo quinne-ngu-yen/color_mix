@@ -242,6 +242,150 @@
       (item, idx) => idx < CONFIG.swatchBookLimit || protectedHexes.has(lc(item.hex))
     );
   }
+  function removeSavedColor({ hex, palId = "all", book = [], customs = [], pals = [] } = {}) {
+    const h = lc(hex);
+    if (!h) return { scope: "none", removed: false, book, customs };
+    if (palId && palId !== "all") {
+      const pal = pals.find((p) => p.id === palId);
+      if (!pal || !Array.isArray(pal.hexes)) return { scope: "palette", removed: false, book, customs };
+      const before = pal.hexes.length;
+      pal.hexes = pal.hexes.filter((x) => lc(x) !== h);
+      return { scope: "palette", palId: pal.id, palName: pal.name, removed: pal.hexes.length < before, book, customs };
+    }
+    const nextBook = book.filter((b) => lc(b.hex) !== h);
+    const nextCustoms = customs.filter((c) => lc(c.hex) !== h);
+    let removedFromPal = false;
+    for (const p of pals) {
+      if (!Array.isArray(p.hexes)) continue;
+      const before = p.hexes.length;
+      p.hexes = p.hexes.filter((x) => lc(x) !== h);
+      if (p.hexes.length < before) removedFromPal = true;
+    }
+    return {
+      scope: "all",
+      removed: nextBook.length < book.length || nextCustoms.length < customs.length || removedFromPal,
+      book: nextBook,
+      customs: nextCustoms
+    };
+  }
+  function findNearestRecipe(targetRgb, paints, maxDrops = 4) {
+    if (!Array.isArray(targetRgb) || !Array.isArray(paints) || !paints.length) return null;
+    const count = Math.min(9, paints.length);
+    const w = CONFIG.subtractiveWeight;
+    const TL = rgbToLab(targetRgb);
+    const c = new Array(count).fill(0);
+    let bestD = Infinity;
+    let bestC = null;
+    let bestRgb = null;
+    const evalCurrent = (n) => {
+      if (!n) return;
+      let a0 = 0, a1 = 0, a2 = 0, l0 = 0, l1 = 0, l2 = 0;
+      for (let i = 0; i < count; i++) {
+        const m = c[i];
+        if (!m) continue;
+        const p = paints[i];
+        a0 += p.abs[0] * m; a1 += p.abs[1] * m; a2 += p.abs[2] * m;
+        l0 += p.rgb[0] * m; l1 += p.rgb[1] * m; l2 += p.rgb[2] * m;
+      }
+      const rgb = [
+        w * Math.exp(-a0 / n) + (1 - w) * (l0 / n),
+        w * Math.exp(-a1 / n) + (1 - w) * (l1 / n),
+        w * Math.exp(-a2 / n) + (1 - w) * (l2 / n)
+      ];
+      const L = rgbToLab(rgb);
+      const d = Math.hypot(L[0] - TL[0], L[1] - TL[1], L[2] - TL[2]);
+      if (d < bestD) {
+        bestD = d;
+        bestC = c.slice();
+        bestRgb = rgb;
+      }
+    };
+    const search = (start, used, limit) => {
+      if (used > 0) evalCurrent(used);
+      if (used >= limit) return;
+      for (let i = start; i < count; i++) {
+        c[i]++;
+        search(i, used + 1, limit);
+        c[i]--;
+      }
+    };
+    search(0, 0, Math.max(1, Math.min(4, maxDrops)));
+    if (!bestC) return null;
+    // Up to 2 greedy refinement drops for better precision without slowing down UI.
+    for (let step = 0; step < 2; step++) {
+      let improved = false;
+      const curTotal = bestC.reduce((a, b) => a + b, 0);
+      for (let i = 0; i < count; i++) {
+        const tryC = bestC.slice();
+        tryC[i]++;
+        const rec = {};
+        for (let k = 0; k < count; k++) if (tryC[k]) rec[k] = tryC[k];
+        const rgb = mixColors(rec, paints);
+        const d = deltaE(targetRgb, rgb);
+        if (d < bestD - 0.15 && curTotal < 6) {
+          bestD = d;
+          bestC = tryC;
+          bestRgb = rgb;
+          improved = true;
+        }
+      }
+      if (!improved) break;
+    }
+    const rec = {};
+    for (let i = 0; i < count; i++) if (bestC[i]) rec[i] = bestC[i];
+    return {
+      rec,
+      rgb: bestRgb,
+      deltaE: bestD,
+      pct: Math.max(0, Math.min(100, Math.round(100 - bestD * 0.95)))
+    };
+  }
+  function b64uEncode(str) {
+    const bytes = typeof TextEncoder !== "undefined"
+      ? new TextEncoder().encode(str)
+      : Array.from(unescape(encodeURIComponent(str)), (ch) => ch.charCodeAt(0));
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function b64uDecode(token) {
+    let s = String(token || "").replace(/-/g, "+").replace(/_/g, "/");
+    while (s.length % 4) s += "=";
+    const bin = atob(s);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    if (typeof TextDecoder !== "undefined") return new TextDecoder().decode(bytes);
+    return decodeURIComponent(escape(bin));
+  }
+  function normalizeHex6(val) {
+    const clean = String(val || "").trim().replace(/^#/, "");
+    return /^[0-9a-f]{6}$/i.test(clean) ? clean.toUpperCase() : "";
+  }
+  function encodeChallenge({ hex, paints, from, msg } = {}) {
+    const h = normalizeHex6(hex);
+    if (!h) return "";
+    const payload = { h };
+    if (Array.isArray(paints) && paints.length === 9) {
+      const list = paints.map((x) => normalizeHex6(typeof x === "string" ? x : x && x.hex));
+      if (list.every(Boolean)) payload.p = list.map((x) => x.toLowerCase()).join(",");
+    }
+    const cleanText = (v, max) => [...String(v || "").replace(/[\p{Cc}\p{Cf}]/gu, "").trim()].slice(0, max).join("");
+    const f = cleanText(from, 18);
+    const m = cleanText(msg, 60);
+    if (f) payload.f = f;
+    if (m) payload.m = m;
+    return b64uEncode(JSON.stringify(payload));
+  }
+  function buildChallengeUrl({ hex, paints, from, msg, baseHref } = {}) {
+    const q = encodeChallenge({ hex, paints, from, msg });
+    if (!q) return "";
+    const base = baseHref || (typeof location !== "undefined" ? location.href : "https://example.com/");
+    const url = new URL("./match.html", base);
+    url.search = "";
+    url.hash = "";
+    url.searchParams.set("q", q);
+    return url.href;
+  }
 
   Object.assign(CM, {
     lc,
@@ -264,6 +408,12 @@
     loadHandedness,
     saveHandedness,
     loadPalettes,
-    buildKeepMask
+    buildKeepMask,
+    removeSavedColor,
+    findNearestRecipe,
+    b64uEncode,
+    b64uDecode,
+    encodeChallenge,
+    buildChallengeUrl
   });
 })(window.CM = window.CM || {});

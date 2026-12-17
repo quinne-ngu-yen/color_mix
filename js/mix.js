@@ -32,6 +32,8 @@
     saveHandedness,
     loadPalettes,
     buildKeepMask,
+    removeSavedColor,
+    buildChallengeUrl,
     createPaintField,
     createRenderer,
     GRIP_Y,
@@ -46,7 +48,8 @@
     createToast,
     createCopyHex,
     bindCopyDelegation,
-    createGlossController
+    createGlossController,
+    createPhotoPicker
   } = CM;
 
   function createPickerScreen({
@@ -58,7 +61,8 @@
     paletteSheet: paletteSheet2,
     seasonPopover: seasonPopover2,
     onStartMix,
-    onRollBase
+    onRollBase,
+    onDeleteColor
   }) {
     const screenEl = document.getElementById("selScreen");
     const titleEl = document.getElementById("selTitle");
@@ -102,7 +106,10 @@
       const label = isCJK2() ? rawName : rawName.toLocaleUpperCase(lang2 === "tr" ? "tr" : void 0);
       b.innerHTML = `<div class="nm">${label}</div><div class="bw"></div><div class="cnt"></div>`;
       b.querySelector(".bw").appendChild(p.custom ? customCanvas(p) : baseCanvas(p));
-      if (onClick) b.addEventListener("click", () => onClick(pi, b));
+      if (onClick) b.addEventListener("click", (e) => {
+        if (e.target.closest(".delSw, [data-tag]")) return;
+        onClick(pi, b);
+      });
       return b;
     }
     function showWarnBubble(text, anchor) {
@@ -213,9 +220,21 @@
         if (!list.length) {
           customGridEl.innerHTML = `<div class="empty">${t2("palEmpty")}</div>`;
         }
+        const delLabel = getLang2() === "vi" ? "Xóa màu" : "Delete color";
         list.slice(0, custShow).forEach((pi) => {
           const j = createJarEl(pi, onJarClick);
           j.appendChild(paletteSheet2.tagEl(state2.paints[pi].hex));
+          if (onDeleteColor) {
+            const del = document.createElement("span");
+            del.className = "delSw";
+            del.setAttribute("role", "button");
+            del.tabIndex = 0;
+            del.dataset.delHex = lc(state2.paints[pi].hex);
+            del.setAttribute("aria-label", delLabel);
+            del.title = delLabel;
+            del.textContent = "×";
+            j.appendChild(del);
+          }
           customGridEl.appendChild(j);
         });
         if (list.length > custShow) {
@@ -277,6 +296,53 @@
       custShow = CONFIG.pageSize;
       buildJars();
       audio2.stickyClick(0.25);
+    });
+    let custDelHex = null;
+    let custDelTimer = 0;
+    const clearCustDel = () => {
+      custDelHex = null;
+      clearTimeout(custDelTimer);
+      customGridEl.querySelectorAll(".delSw.q").forEach((el) => {
+        el.classList.remove("q");
+        el.textContent = "×";
+      });
+    };
+    const triggerCustDel = (btn) => {
+      if (!onDeleteColor) return;
+      const hx = btn.dataset.delHex;
+      if (!hx) return;
+      if (custDelHex === hx && btn.classList.contains("q")) {
+        clearCustDel();
+        onDeleteColor({ hex: hx, palId: state2.palSel });
+      } else {
+        clearCustDel();
+        custDelHex = hx;
+        btn.classList.add("q");
+        btn.textContent = "?";
+        audio2.stickyClick(0.2);
+        custDelTimer = setTimeout(clearCustDel, 2600);
+      }
+    };
+    customGridEl.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".delSw")) e.stopPropagation();
+    }, true);
+    customGridEl.addEventListener("click", (e) => {
+      const btn = e.target.closest(".delSw");
+      if (!btn) {
+        if (custDelHex) clearCustDel();
+        return;
+      }
+      e.stopPropagation();
+      e.preventDefault();
+      triggerCustDel(btn);
+    });
+    customGridEl.addEventListener("keydown", (e) => {
+      const btn = e.target.closest(".delSw");
+      if (btn && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        e.stopPropagation();
+        triggerCustDel(btn);
+      }
     });
     palChipsEl.addEventListener("click", (e) => {
       const b = e.target.closest("button");
@@ -459,6 +525,7 @@
     const ncNameEl = document.getElementById("ncName");
     const ncHexEl = document.getElementById("ncHex");
     const ncSeasonEl = document.getElementById("ncSeason");
+    const ncShareBtn = document.getElementById("ncShare");
     const ncFavBtn = document.getElementById("ncFav");
     const coachEl = document.getElementById("coach");
     const coachTxtEl = document.getElementById("coachTxt");
@@ -877,6 +944,40 @@
       audio2.stickyClick(on ? 0.5 : 0.3);
       onFavChanged();
     });
+    if (ncShareBtn) {
+      ncShareBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!state2.current) return;
+        const hx = toHex(state2.current.rgb).toUpperCase();
+        const savedPlayer = store.get("cm_match_player", null);
+        const from = store.get("cm_share_from", "") || (savedPlayer && savedPlayer.name) || "";
+        const url = buildChallengeUrl({ hex: hx, from });
+        if (!url) return;
+        const done = () => {
+          showToast2(getLang2() === "vi" ? "Đã sao chép link đố bạn!" : "Challenge link copied!");
+          audio2.stickyClick(0.4);
+        };
+        const fallback = () => {
+          const ta = document.createElement("textarea");
+          ta.value = url;
+          ta.style.cssText = "position:fixed;opacity:0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); } catch (_) {}
+          ta.remove();
+          done();
+        };
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(url).then(done, fallback);
+          } else {
+            fallback();
+          }
+        } catch (_) {
+          fallback();
+        }
+      });
+    }
     if (autoMixBtn) {
       autoMixBtn.addEventListener("click", () => startAutoMix());
     }
@@ -1071,6 +1172,34 @@
       if (swatchBook.isOpen()) swatchBook.show();
     }
   });
+  function deleteSavedColor({ hex, palId }) {
+    const res = removeSavedColor({ hex, palId, book: state.book, customs, pals: state.pals });
+    if (!res.removed) return;
+    const h = lc(hex);
+    if (res.scope === "all") {
+      state.book = res.book;
+      customs = res.customs;
+      for (let i = customIdx.length - 1; i >= 0; i--) {
+        const pi = customIdx[i];
+        if (state.paints[pi] && lc(state.paints[pi].hex) === h) {
+          customIdx.splice(i, 1);
+          delete state.sel[pi];
+          state.selOrder = state.selOrder.filter((x) => x !== pi);
+        }
+      }
+      store.set("cm_free_book", state.book);
+      store.set("cm_custom", customs);
+      store.set("cm_pals", state.pals);
+      showToast(lang === "vi" ? `Đã xóa màu ${hex.toUpperCase()}` : `Deleted ${hex.toUpperCase()}`);
+    } else {
+      store.set("cm_pals", state.pals);
+      const palTitle = res.palId === "fav" ? t("favName") : res.palName;
+      showToast(lang === "vi" ? `Đã gỡ ${hex.toUpperCase()} khỏi ${palTitle}` : `Removed ${hex.toUpperCase()} from ${palTitle}`);
+    }
+    audio.stickyClick(0.3);
+    pickerScreen.buildJars();
+    mixScreen.updateFavButton();
+  }
   const swatchBook = createSwatchBook({
     state,
     t,
@@ -1078,6 +1207,7 @@
     audio,
     paletteSheet,
     seasonPopover,
+    onDeleteColor: deleteSavedColor,
     onSelectFromBook(hex) {
       if (state.phase !== "select" || !pickerScreen.isOpen()) return false;
       const idx = state.paints.findIndex((p) => p.custom && lc(p.hex) === lc(hex));
@@ -1095,6 +1225,7 @@
     paletteSheet,
     seasonPopover,
     onRollBase: rollBase,
+    onDeleteColor: deleteSavedColor,
     onStartMix() {
       pickerScreen.hide();
       pickerScreen.buildJars();
@@ -1154,6 +1285,50 @@
       pickerScreen.buildJars();
     }
   });
+  const photoPicker = createPhotoPicker({
+    getLang,
+    audio,
+    getPaints: () => paints.slice(0, 9),
+    mode: "mix",
+    onAddMixColor(hex) {
+      const h = lc(hex);
+      addCustomColor(h);
+      let idx = state.paints.findIndex((p) => p.custom && lc(p.hex) === h);
+      if (idx < 0) idx = makeCustomPaint(h);
+      pickerScreen.buildJars();
+      pickerScreen.selectPaintIndex(idx);
+      showToast(lang === "vi" ? `Đã thêm ${hex.toUpperCase()} vào Màu của bạn` : `Added ${hex.toUpperCase()} to My Colors`);
+    },
+    onShareChallenge(hex) {
+      const savedPlayer = store.get("cm_match_player", null);
+      const from = store.get("cm_share_from", "") || (savedPlayer && savedPlayer.name) || "";
+      const url = buildChallengeUrl({ hex, from });
+      if (!url) return;
+      const done = () => {
+        showToast(lang === "vi" ? "Đã sao chép link đố bạn!" : "Challenge link copied!");
+        audio.stickyClick(0.4);
+      };
+      const fallback = () => {
+        const ta = document.createElement("textarea");
+        ta.value = url;
+        ta.style.cssText = "position:fixed;opacity:0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch (_) {}
+        ta.remove();
+        done();
+      };
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(url).then(done, fallback);
+        } else {
+          fallback();
+        }
+      } catch (_) {
+        fallback();
+      }
+    }
+  });
   const menuModals = createMenuModals({
     state,
     t,
@@ -1182,6 +1357,13 @@
     });
     menuModals.paintMenu();
     glossCtrl.updateButton();
+    photoPicker.paintButton();
+    const ncShareBtn = document.getElementById("ncShare");
+    if (ncShareBtn) {
+      const lbl = lang === "vi" ? "Sao chép link đố bạn" : "Copy challenge link";
+      ncShareBtn.title = lbl;
+      ncShareBtn.setAttribute("aria-label", lbl);
+    }
     pickerScreen.buildJars();
     mixScreen.updateUI();
     if (state.revealed) mixScreen.fillCard();

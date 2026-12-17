@@ -18,6 +18,7 @@
     BASE,
     BAND_AIM,
     lc,
+    esc,
     hex2rgb,
     toHex,
     rgbToAbsorbance,
@@ -30,6 +31,8 @@
     seasonMatch,
     hueKey,
     store,
+    b64uDecode,
+    buildChallengeUrl,
     blobURL
   } = CM;
 
@@ -744,13 +747,240 @@
     pickCache.set(hex, best);
     return best;
   }
+  function decodeChallenge(raw, orig92) {
+    if (!raw || typeof raw !== "string" || raw.length > 1024) return null;
+    const trimmed = raw.trim();
+    const cleanText = (v, max) => [...String(v || "").replace(/[\p{Cc}\p{Cf}]/gu, "").trim()].slice(0, max).join("");
+    let hex = "";
+    let list = null;
+    let from = "";
+    let msg = "";
+    if (/^#?[0-9a-f]{6}$/i.test(trimmed)) {
+      hex = "#" + trimmed.replace(/^#/, "").toUpperCase();
+    } else {
+      let parsed;
+      try {
+        parsed = JSON.parse(b64uDecode(trimmed));
+      } catch (_) {
+        return null;
+      }
+      if (!parsed || typeof parsed !== "object") return null;
+      const h = String(parsed.h || "").trim().replace(/^#/, "");
+      if (!/^[0-9a-f]{6}$/i.test(h)) return null;
+      hex = "#" + h.toUpperCase();
+      from = cleanText(parsed.f, 18);
+      msg = cleanText(parsed.m, 60);
+      if (typeof parsed.p === "string") {
+        const parts = parsed.p.split(",").map((s) => s.trim().replace(/^#/, ""));
+        if (parts.length === 9 && parts.every((s) => /^[0-9a-f]{6}$/i.test(s))) {
+          list = parts.map((s) => "#" + s.toLowerCase());
+        }
+      }
+    }
+    const rgb = hex2rgb(lc(hex));
+    if (list) {
+      const rec = {};
+      const palette = [];
+      setPaintHexList(palette, list);
+      bestReach(rgb, list, false, rec);
+      if (isPerfectRecipe(rgb, rec, palette)) {
+        return { hex, rgb, list, rec, from, msg };
+      }
+    }
+    const solved = pickPaintsForHex(hex, orig92);
+    if (!solved) return null;
+    return { hex, rgb, list: solved.list, rec: solved.rec, from, msg };
+  }
+
+  const SHARE_CHALLENGE_COPY = {
+    vi: {
+      btn: "Đố bạn",
+      title: "Tạo link đố bạn",
+      sub: "Gửi link này để bạn bè pha đúng màu của bạn (không cần tài khoản hay máy chủ).",
+      fromLbl: "Tên người đố (tuỳ chọn)",
+      fromPh: "VD: Minh",
+      msgLbl: "Lời nhắn (tuỳ chọn)",
+      msgPh: "VD: Thử pha màu này xem được 100% không!",
+      copy: "Sao chép link",
+      share: "Chia sẻ",
+      copied: "Đã sao chép link đố bạn!",
+      close: "Đóng",
+      badgeFrom: "Đố từ {name}",
+      badgeAnon: "Đề đố từ bạn bè"
+    },
+    en: {
+      btn: "Challenge",
+      title: "Create challenge link",
+      sub: "Share this link so friends mix your exact color (zero server needed).",
+      fromLbl: "Your name (optional)",
+      fromPh: "e.g. Alex",
+      msgLbl: "Message (optional)",
+      msgPh: "e.g. Bet you can't hit 100%!",
+      copy: "Copy link",
+      share: "Share",
+      copied: "Challenge link copied!",
+      close: "Close",
+      badgeFrom: "Challenge from {name}",
+      badgeAnon: "Friend challenge"
+    }
+  };
+
+  function createShareChallengeModal({
+    getLang: getLang2,
+    audio: audio2,
+    showToast: showToast2,
+    getCurrentChallengeData,
+    isBusy
+  }) {
+    const ovEl = document.getElementById("shareQOv");
+    if (!ovEl) return { open() {}, close() {}, paintButton() {}, formatBadge: () => "" };
+    const titleEl = document.getElementById("sqTitle");
+    const subEl = document.getElementById("sqSub");
+    const swEl = document.getElementById("sqSw");
+    const nameEl = document.getElementById("sqName");
+    const hexEl = document.getElementById("sqHex");
+    const fromLblEl = document.getElementById("sqFromLbl");
+    const fromInput = document.getElementById("sqFrom");
+    const msgLblEl = document.getElementById("sqMsgLbl");
+    const msgInput = document.getElementById("sqMsg");
+    const urlInput = document.getElementById("sqUrl");
+    const closeBtn = document.getElementById("sqClose");
+    const shareBtn = document.getElementById("sqNativeShare");
+    const copyBtn = document.getElementById("sqCopy");
+    const triggerBtn = document.getElementById("shareChallengeBtn");
+
+    let activeData = null;
+    const sc = (key) => (SHARE_CHALLENGE_COPY[getLang2()] || SHARE_CHALLENGE_COPY.en)[key];
+
+    function paintButton() {
+      if (triggerBtn) triggerBtn.textContent = "🔗 " + sc("btn");
+    }
+
+    function refreshUrl() {
+      if (!activeData) return;
+      const url = buildChallengeUrl({
+        hex: activeData.hex,
+        paints: activeData.paints,
+        from: fromInput.value,
+        msg: msgInput.value
+      });
+      urlInput.value = url;
+    }
+
+    function open(customData) {
+      if (isBusy && isBusy()) return;
+      const data = customData || (getCurrentChallengeData && getCurrentChallengeData());
+      if (!data || !data.hex) return;
+      audio2.wake();
+      activeData = data;
+      const lang = getLang2();
+      titleEl.textContent = "🔗 " + sc("title");
+      subEl.textContent = sc("sub");
+      fromLblEl.textContent = sc("fromLbl");
+      fromInput.placeholder = sc("fromPh");
+      msgLblEl.textContent = sc("msgLbl");
+      msgInput.placeholder = sc("msgPh");
+      copyBtn.textContent = "📋 " + sc("copy");
+      shareBtn.textContent = "📤 " + sc("share");
+      shareBtn.hidden = !(typeof navigator !== "undefined" && typeof navigator.share === "function");
+      closeBtn.textContent = sc("close");
+
+      const rgb = hex2rgb(lc(data.hex));
+      swEl.style.background = data.hex;
+      nameEl.textContent = nameOf(rgb)[lang] || nameOf(rgb).en;
+      hexEl.textContent = data.hex.toUpperCase();
+
+      const savedPlayer = store.get("cm_match_player", null);
+      const defaultFrom = store.get("cm_share_from", "") || (savedPlayer && savedPlayer.name) || "";
+      if (!fromInput.value && defaultFrom) fromInput.value = defaultFrom;
+      msgInput.value = "";
+      refreshUrl();
+      ovEl.classList.add("show");
+      audio2.stickyClick(0.2);
+    }
+
+    function close() {
+      ovEl.classList.remove("show");
+    }
+
+    function copyText(text) {
+      const done = () => {
+        showToast2(sc("copied"));
+        audio2.stickyClick(0.4);
+      };
+      const fallback = () => {
+        try {
+          urlInput.focus();
+          urlInput.select();
+          document.execCommand("copy");
+        } catch (_) {}
+        done();
+      };
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(done, fallback);
+        } else {
+          fallback();
+        }
+      } catch (_) {
+        fallback();
+      }
+    }
+
+    if (triggerBtn) {
+      triggerBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        open();
+      });
+    }
+    fromInput.addEventListener("input", () => {
+      store.set("cm_share_from", fromInput.value.trim());
+      refreshUrl();
+    });
+    msgInput.addEventListener("input", refreshUrl);
+    urlInput.addEventListener("focus", () => urlInput.select());
+    copyBtn.addEventListener("click", () => {
+      refreshUrl();
+      if (urlInput.value) copyText(urlInput.value);
+    });
+    shareBtn.addEventListener("click", () => {
+      refreshUrl();
+      if (!urlInput.value || !navigator.share) return;
+      navigator.share({
+        title: sc("title"),
+        text: msgInput.value.trim() || nameEl.textContent,
+        url: urlInput.value
+      }).catch(() => {});
+    });
+    closeBtn.addEventListener("click", close);
+    ovEl.addEventListener("click", (e) => {
+      if (e.target === ovEl) close();
+    });
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && ovEl.classList.contains("show")) close();
+    });
+
+    paintButton();
+    return {
+      open,
+      close,
+      paintButton,
+      formatBadge(ch) {
+        if (!ch) return "";
+        const head = ch.from ? sc("badgeFrom").replace("{name}", ch.from) : sc("badgeAnon");
+        return ch.msg ? `${head}: “${ch.msg}”` : head;
+      }
+    };
+  }
+
   function createCustomHexModal({
     orig9: orig92,
     getLang: getLang2,
     audio: audio2,
     getCurrentTarget,
     isBusy,
-    onPlayCustomHex
+    onPlayCustomHex,
+    onShareCustomHex
   }) {
     const rowEl = document.getElementById("mSeasonRow");
     const ovEl = document.getElementById("myQOv");
@@ -761,6 +991,7 @@
     const nameEl = document.getElementById("mqName");
     const noteEl = document.getElementById("mqNote");
     const cancelBtn = document.getElementById("mqCancel");
+    const shareBtn = document.getElementById("mqShare");
     const goBtn = document.getElementById("mqGo");
     const q = (key) => (CUSTOM_HEX_STRINGS[getLang2()] || CUSTOM_HEX_STRINGS.en)[key];
     const triggerBtn = document.createElement("button");
@@ -770,6 +1001,7 @@
       rowEl.appendChild(triggerBtn);
     }
     let currentHex = null;
+    let currentSolved = null;
     let solveTimer = 0;
     function paintButton() {
       triggerBtn.innerHTML = "<i></i>" + q("btn");
@@ -785,7 +1017,9 @@
       const raw = hexInput.value;
       const h = parseHex(raw);
       currentHex = h;
+      currentSolved = null;
       goBtn.disabled = true;
+      if (shareBtn) shareBtn.disabled = true;
       inBoxEl.classList.toggle("ok", !!h);
       const full = raw.replace(/^#/, "").length >= 6;
       inBoxEl.classList.toggle("bad", !h && full);
@@ -805,7 +1039,9 @@
             noteEl.textContent = getLang2() === "vi" ? "Chưa tìm được công thức đạt 100%. Hãy thử mã HEX khác." : "No 100% recipe found. Try another HEX color.";
             return;
           }
+          currentSolved = ps;
           goBtn.disabled = false;
+          if (shareBtn) shareBtn.disabled = false;
           noteEl.className = "reach";
           noteEl.innerHTML = `<div><div>${q("reach")}</div><div class="mqDots">${ps.list.map((x) => `<i style="background:${x}"></i>`).join("")}</div><div class="mqOk">${q("perfect")}</div></div>`;
         }, 180);
@@ -821,6 +1057,7 @@
       audio2.wake();
       titleEl.textContent = q("title");
       cancelBtn.textContent = q("cancel");
+      if (shareBtn) shareBtn.textContent = "🔗 " + (SHARE_CHALLENGE_COPY[getLang2()] || SHARE_CHALLENGE_COPY.en).btn;
       goBtn.textContent = q("go");
       hexInput.placeholder = q("ph");
       const curT2 = getCurrentTarget();
@@ -854,6 +1091,15 @@
       open();
     });
     cancelBtn.addEventListener("click", close);
+    if (shareBtn) {
+      shareBtn.addEventListener("click", () => {
+        if (!currentHex || !currentSolved || shareBtn.disabled) return;
+        const hex = currentHex;
+        const list = currentSolved.list;
+        close();
+        if (onShareCustomHex) onShareCustomHex(hex, list);
+      });
+    }
     goBtn.addEventListener("click", submit);
     ovEl.addEventListener("click", (e) => {
       if (e.target === ovEl) close();
@@ -1686,6 +1932,8 @@
     bestReach,
     isPerfectRecipe,
     pickPaintsForHex,
+    decodeChallenge,
+    createShareChallengeModal,
     createCustomHexModal,
     wireDialog,
     createRanking,

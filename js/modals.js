@@ -3,6 +3,7 @@
 
   const {
     CONFIG,
+    JAR_ORDER,
     GLOSS_LABELS,
     LANGS,
     ABOUT,
@@ -14,6 +15,7 @@
     lc,
     esc,
     hex2rgb,
+    toHex,
     nameOf,
     seasonOf,
     seasonName,
@@ -21,6 +23,7 @@
     hueKey,
     formatColorValues,
     store,
+    findNearestRecipe,
     bookDollop
   } = CM;
 
@@ -344,7 +347,7 @@
     };
   }
 
-  function createSwatchBook({ state: state2, t: t2, getLang: getLang2, audio: audio2, paletteSheet: paletteSheet2, seasonPopover: seasonPopover2, onSelectFromBook }) {
+  function createSwatchBook({ state: state2, t: t2, getLang: getLang2, audio: audio2, paletteSheet: paletteSheet2, seasonPopover: seasonPopover2, onSelectFromBook, onDeleteColor }) {
     var _a, _b;
     const ovEl = document.getElementById("bookOv");
     const gridEl = document.getElementById("bookGrid");
@@ -367,6 +370,16 @@
     let bookSeasonCounts = {};
     let showLimit = CONFIG.pageSize;
     let renderToken = 0;
+    let delConfirmHex = null;
+    let delResetTimer = 0;
+    const clearDelConfirm = () => {
+      delConfirmHex = null;
+      clearTimeout(delResetTimer);
+      gridEl.querySelectorAll(".delSw.q").forEach((el) => {
+        el.classList.remove("q");
+        el.textContent = "×";
+      });
+    };
     function recipeName(item) {
       const lang2 = getLang2();
       const p = state2.paints.find((x) => lc(x.hex) === lc(item.h));
@@ -460,15 +473,17 @@
       const total = shown.length;
       shown = shown.slice(0, showLimit);
       if (book2.length && total) {
+        const delLabel = lang2 === "vi" ? "Xóa màu" : "Delete color";
         gridEl.innerHTML = shown.map((b) => {
           const rgb = hex2rgb(b.hex);
           const nm = nameOf(rgb);
           const tagCount = paletteSheet2.palsOf(b.hex).length;
           const tagHtml = `<span class="tag${tagCount ? " on" : ""}" data-tag="${lc(b.hex)}">${tagCount ? "✓" + (tagCount > 1 ? tagCount : "") : "+"}</span>`;
+          const delHtml = onDeleteColor ? `<span class="delSw" role="button" tabindex="0" data-del-hex="${lc(b.hex)}" aria-label="${esc(delLabel)}" title="${esc(delLabel)}">×</span>` : "";
           const sk = seasonOf(b.hex);
           const seasonHtml = `<span class="se">${SEASON_ICONS[sk]} ${seasonName(sk, lang2)}</span>`;
           const recipeHtml = b.rec && b.rec.length ? `<div class="bkr">${b.rec.map((r) => `<i style="--c:${r.h}">${recipeName(r)}×${r.n}</i>`).join("")}</div>` : "";
-          return `<div class="bk" data-hex="${b.hex}">` + tagHtml + `<div class="bkimg"></div><div class="t">${nm[lang2]}<span class="hx" data-copy="${b.hex.toUpperCase()}">${b.hex.toUpperCase()}<i>⧉</i></span><span class="cv">${formatColorValues(b.hex)}</span>` + seasonHtml + recipeHtml + `</div></div>`;
+          return `<div class="bk" data-hex="${b.hex}">` + delHtml + tagHtml + `<div class="bkimg"></div><div class="t">${nm[lang2]}<span class="hx" data-copy="${b.hex.toUpperCase()}">${b.hex.toUpperCase()}<i>⧉</i></span><span class="cv">${formatColorValues(b.hex)}</span>` + seasonHtml + recipeHtml + `</div></div>`;
         }).join("");
       }
       if (total > showLimit) {
@@ -517,14 +532,57 @@
       step();
       ovEl.classList.add("show");
       gridEl.querySelectorAll(".bk").forEach((el) => {
-        el.onclick = () => {
+        el.onclick = (e) => {
+          if (e.target.closest(".delSw, [data-tag], [data-copy]")) return;
           if (onSelectFromBook(el.dataset.hex)) {
             close();
           }
         };
       });
     }
+    function handleBookDelete(btn) {
+      if (!onDeleteColor) return;
+      const hx = btn.dataset.delHex;
+      if (!hx) return;
+      if (delConfirmHex === hx && btn.classList.contains("q")) {
+        clearDelConfirm();
+        const card = gridEl.closest(".card");
+        const sc = card ? card.scrollTop : 0;
+        onDeleteColor({ hex: hx, palId: state2.bookPal });
+        show();
+        if (card) card.scrollTop = sc;
+      } else {
+        clearDelConfirm();
+        delConfirmHex = hx;
+        btn.classList.add("q");
+        btn.textContent = getLang2() === "vi" ? "Xóa?" : "Del?";
+        audio2.stickyClick(0.2);
+        delResetTimer = setTimeout(clearDelConfirm, 2600);
+      }
+    }
+    gridEl.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".delSw")) e.stopPropagation();
+    }, true);
+    gridEl.addEventListener("click", (e) => {
+      const btn = e.target.closest(".delSw");
+      if (!btn) {
+        if (delConfirmHex) clearDelConfirm();
+        return;
+      }
+      e.stopPropagation();
+      e.preventDefault();
+      handleBookDelete(btn);
+    });
+    gridEl.addEventListener("keydown", (e) => {
+      const btn = e.target.closest(".delSw");
+      if (btn && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        e.stopPropagation();
+        handleBookDelete(btn);
+      }
+    });
     function close() {
+      clearDelConfirm();
       ovEl.classList.remove("show");
     }
     viewEl.addEventListener("click", (e) => {
@@ -862,6 +920,350 @@
     return { updateButton, apply };
   }
 
+  const PHOTO_COPY = {
+    vi: {
+      btn: "Hút từ ảnh",
+      title: "Hút màu từ ảnh",
+      dropTitle: "Chọn ảnh từ máy hoặc kéo thả vào đây",
+      dropSub: "Chạy hoàn toàn offline · Hỗ trợ dán ảnh (Ctrl+V)",
+      change: "Đổi ảnh",
+      tapHint: "Chạm hoặc kéo trên ảnh để hút đúng sắc độ bạn muốn",
+      recipe: "Công thức gần nhất",
+      matchPct: "Khớp {pct}%",
+      checking: "Đang kiểm tra công thức 100% cho Match…",
+      matchOk: "Đạt 100% trong Match!",
+      matchNo: "Màu quá rực/ngoài dải 100% của Match — hãy dịch nhẹ điểm hút sang vùng dịu hơn.",
+      useMix: "Thêm vào Màu của bạn",
+      playMatch: "Pha màu này",
+      challenge: "Đố bạn",
+      close: "Đóng",
+      badImg: "Không đọc được file ảnh này."
+    },
+    en: {
+      btn: "From photo",
+      title: "Pick color from photo",
+      dropTitle: "Choose a photo or drop it here",
+      dropSub: "100% offline on your device · Paste image (Ctrl+V)",
+      change: "Change photo",
+      tapHint: "Tap or drag on the photo to sample any color",
+      recipe: "Closest paint recipe",
+      matchPct: "{pct}% match",
+      checking: "Checking 100% Match recipe…",
+      matchOk: "100% achievable in Match!",
+      matchNo: "Outside 100% Match gamut — nudge slightly to a nearby shade.",
+      useMix: "Add to My Colors",
+      playMatch: "Mix this color",
+      challenge: "Challenge friend",
+      close: "Close",
+      badImg: "Could not read this image file."
+    }
+  };
+
+  function createPhotoPicker({
+    getLang,
+    audio,
+    getPaints,
+    mode = "mix",
+    isBusy,
+    solveExact,
+    onAddMixColor,
+    onPlayMatch,
+    onShareChallenge
+  }) {
+    const ovEl = document.getElementById("photoOv");
+    if (!ovEl) return { open() {}, close() {}, paintButton() {} };
+    const titleEl = document.getElementById("photoTitle");
+    const dropEl = document.getElementById("photoDrop");
+    const dropTitleEl = document.getElementById("photoDropTitle");
+    const dropSubEl = document.getElementById("photoDropSub");
+    const fileInput = document.getElementById("photoFile");
+    const stageEl = document.getElementById("photoStage");
+    const canvas = document.getElementById("photoCanvas");
+    const pinEl = document.getElementById("photoPin");
+    const changeBtn = document.getElementById("photoChangeBtn");
+    const hintEl = document.getElementById("photoHint");
+    const resultEl = document.getElementById("photoResult");
+    const swEl = document.getElementById("photoSw");
+    const nameEl = document.getElementById("photoName");
+    const hexEl = document.getElementById("photoHex");
+    const seasonEl = document.getElementById("photoSeason");
+    const recipeEl = document.getElementById("photoRecipe");
+    const statusEl = document.getElementById("photoStatus");
+    const closeBtn = document.getElementById("photoClose");
+    const shareBtn = document.getElementById("photoShareBtn");
+    const actionBtn = document.getElementById("photoActionBtn");
+    const triggerBtn = document.getElementById("photoPickBtn");
+
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    let hasImage = false;
+    let imgData = null;
+    let pickedHex = null;
+    let pickedRgb = null;
+    let solvedMatch = null;
+    let solveTimer = 0;
+    let dragging = false;
+
+    const pt = (key) => (PHOTO_COPY[getLang()] || PHOTO_COPY.en)[key];
+
+    function paintButton() {
+      if (triggerBtn) triggerBtn.innerHTML = "📸 " + esc(pt("btn"));
+    }
+
+    function updateTexts() {
+      titleEl.textContent = "📸 " + pt("title");
+      dropTitleEl.textContent = pt("dropTitle");
+      dropSubEl.textContent = pt("dropSub");
+      changeBtn.textContent = "📷 " + pt("change");
+      hintEl.textContent = pt("tapHint");
+      closeBtn.textContent = pt("close");
+      shareBtn.textContent = "🔗 " + pt("challenge");
+      actionBtn.textContent = mode === "match" ? "🎯 " + pt("playMatch") : "🎨 " + pt("useMix");
+      paintButton();
+      if (pickedRgb && pickedHex) renderPicked(pickedRgb, pickedHex, false);
+    }
+
+    function renderRecipe(rgb) {
+      const paints = getPaints();
+      const nearest = findNearestRecipe(rgb, paints, 4);
+      if (!nearest) {
+        recipeEl.hidden = true;
+        return;
+      }
+      const lang = getLang();
+      const parts = JAR_ORDER
+        .filter((pi) => nearest.rec[pi] > 0 && paints[pi])
+        .map((pi) => {
+          const p = paints[pi];
+          return `<span><i style="background:${p.hex}"></i>${esc(p[lang] || p.en)} ×${nearest.rec[pi]}</span>`;
+        })
+        .join("");
+      recipeEl.innerHTML =
+        `<div class="phRecHead"><strong>${esc(pt("recipe"))}</strong><small>${esc(pt("matchPct").replace("{pct}", nearest.pct))}</small></div>` +
+        `<div class="phRecParts">${parts}</div>`;
+      recipeEl.hidden = false;
+    }
+
+    function renderPicked(rgb, hex, runSolve = true) {
+      const lang = getLang();
+      pickedRgb = rgb;
+      pickedHex = hex;
+      resultEl.hidden = false;
+      swEl.style.background = hex;
+      nameEl.textContent = nameOf(rgb)[lang] || nameOf(rgb).en;
+      hexEl.innerHTML = `${hex} <i>⧉</i>`;
+      hexEl.dataset.copy = hex;
+      const sk = seasonOf(hex);
+      seasonEl.textContent = `${SEASON_ICONS[sk]} ${seasonName(sk, lang)}`;
+      renderRecipe(rgb);
+
+      if (mode === "match" && solveExact) {
+        if (runSolve) {
+          solvedMatch = null;
+          actionBtn.disabled = true;
+          shareBtn.disabled = true;
+          statusEl.className = "phStatus";
+          statusEl.textContent = pt("checking");
+          statusEl.hidden = false;
+          clearTimeout(solveTimer);
+          solveTimer = setTimeout(() => {
+            if (pickedHex !== hex) return;
+            const ps = solveExact(hex);
+            solvedMatch = ps || null;
+            if (ps) {
+              actionBtn.disabled = false;
+              shareBtn.disabled = false;
+              statusEl.className = "phStatus ok";
+              statusEl.textContent = "✓ " + pt("matchOk");
+            } else {
+              statusEl.className = "phStatus bad";
+              statusEl.textContent = pt("matchNo");
+            }
+          }, 160);
+        }
+      } else {
+        actionBtn.disabled = false;
+        shareBtn.disabled = false;
+        statusEl.hidden = true;
+      }
+    }
+
+    function sampleAtClient(clientX, clientY) {
+      if (!hasImage || !imgData) return;
+      const r = canvas.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const rx = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+      const ry = Math.max(0, Math.min(1, (clientY - r.top) / r.height));
+      const cx = Math.min(canvas.width - 1, Math.max(0, Math.round(rx * (canvas.width - 1))));
+      const cy = Math.min(canvas.height - 1, Math.max(0, Math.round(ry * (canvas.height - 1))));
+      let sr = 0, sg = 0, sb = 0, n = 0;
+      const data = imgData.data;
+      const w = canvas.width;
+      const h = canvas.height;
+      for (let dy = -1; dy <= 1; dy++) {
+        const y = cy + dy;
+        if (y < 0 || y >= h) continue;
+        for (let dx = -1; dx <= 1; dx++) {
+          const x = cx + dx;
+          if (x < 0 || x >= w) continue;
+          const idx = (y * w + x) * 4;
+          sr += data[idx];
+          sg += data[idx + 1];
+          sb += data[idx + 2];
+          n++;
+        }
+      }
+      if (!n) return;
+      const rgb = [sr / n / 255, sg / n / 255, sb / n / 255];
+      const hex = toHex(rgb).toUpperCase();
+      pinEl.style.left = (rx * 100) + "%";
+      pinEl.style.top = (ry * 100) + "%";
+      pinEl.style.setProperty("--c", hex);
+      pinEl.hidden = false;
+      renderPicked(rgb, hex, true);
+    }
+
+    function loadFile(file) {
+      if (!file || !/^image\//i.test(file.type || "")) return;
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const maxDim = 900;
+          const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+          canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          hasImage = true;
+          dropEl.hidden = true;
+          stageEl.hidden = false;
+          // Auto-sample center pixel so the user gets immediate feedback
+          const r = canvas.getBoundingClientRect();
+          if (r.width && r.height) {
+            sampleAtClient(r.left + r.width / 2, r.top + r.height / 2);
+          } else {
+            const idx = (Math.floor(canvas.height / 2) * canvas.width + Math.floor(canvas.width / 2)) * 4;
+            const rgb = [imgData.data[idx] / 255, imgData.data[idx + 1] / 255, imgData.data[idx + 2] / 255];
+            pinEl.style.left = "50%";
+            pinEl.style.top = "50%";
+            const hx = toHex(rgb).toUpperCase();
+            pinEl.style.setProperty("--c", hx);
+            pinEl.hidden = false;
+            renderPicked(rgb, hx, true);
+          }
+          audio.stickyClick(0.35);
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        statusEl.className = "phStatus bad";
+        statusEl.textContent = pt("badImg");
+        statusEl.hidden = false;
+      };
+      img.src = url;
+    }
+
+    function open() {
+      if (isBusy && isBusy()) return;
+      audio.wake();
+      updateTexts();
+      ovEl.classList.add("show");
+      audio.stickyClick(0.2);
+    }
+
+    function close() {
+      clearTimeout(solveTimer);
+      dragging = false;
+      ovEl.classList.remove("show");
+    }
+
+    if (triggerBtn) {
+      triggerBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        open();
+      });
+    }
+    dropEl.addEventListener("click", () => fileInput.click());
+    changeBtn.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => {
+      if (fileInput.files && fileInput.files[0]) loadFile(fileInput.files[0]);
+      fileInput.value = "";
+    });
+    dropEl.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropEl.classList.add("over");
+    });
+    dropEl.addEventListener("dragleave", () => dropEl.classList.remove("over"));
+    dropEl.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropEl.classList.remove("over");
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) loadFile(f);
+    });
+    document.addEventListener("paste", (e) => {
+      if (!ovEl.classList.contains("show")) return;
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type && item.type.startsWith("image/")) {
+          const f = item.getAsFile();
+          if (f) {
+            e.preventDefault();
+            loadFile(f);
+            break;
+          }
+        }
+      }
+    });
+    canvas.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      dragging = true;
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      sampleAtClient(e.clientX, e.clientY);
+      audio.stickyClick(0.2);
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      sampleAtClient(e.clientX, e.clientY);
+    });
+    const endDrag = () => { dragging = false; };
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", endDrag);
+
+    actionBtn.addEventListener("click", () => {
+      if (!pickedHex || actionBtn.disabled) return;
+      const hx = pickedHex;
+      if (mode === "match") {
+        if (!solvedMatch) return;
+        close();
+        if (onPlayMatch) onPlayMatch(hx, solvedMatch.list, solvedMatch.rec);
+      } else {
+        close();
+        if (onAddMixColor) onAddMixColor(hx);
+      }
+    });
+    shareBtn.addEventListener("click", () => {
+      if (!pickedHex || shareBtn.disabled) return;
+      const hx = pickedHex;
+      const list = solvedMatch ? solvedMatch.list : null;
+      close();
+      if (onShareChallenge) onShareChallenge(hx, list);
+    });
+    closeBtn.addEventListener("click", close);
+    ovEl.addEventListener("click", (e) => {
+      if (e.target === ovEl) close();
+    });
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && ovEl.classList.contains("show")) close();
+    });
+
+    paintButton();
+    return { open, close, paintButton };
+  }
+
   Object.assign(CM, {
     createSeasonPopover,
     createPaletteSheet,
@@ -870,6 +1272,7 @@
     createToast,
     createCopyHex,
     bindCopyDelegation,
-    createGlossController
+    createGlossController,
+    createPhotoPicker
   });
 })(window.CM = window.CM || {});

@@ -32,6 +32,7 @@ Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hi�
 - Cả [index.html](./index.html) và [match.html](./match.html) đều có nút bật/tắt bóng phần trộn màu (`#glossBtn` ở góc phải trên `#dishBox`, cấu hình `CONFIG.mixGlossToggle` / `CONFIG.match.mixGlossToggle`, lưu chung qua `localStorage` khóa `cm_mix_gloss`). Khi tắt bóng (`renderer.setGloss(false)`), khay trộn bỏ bóng đổ nền (`sa`), đổ sáng/phản chiếu 3D (`lightPx`), viền tối (`ed`) và bóng khung `#dish` (`.no-gloss`) để hiển thị màu pha phẳng đúng sắc độ thực; dữ liệu nét khuấy vẫn được giữ nguyên khi bật lại.
 - Cả [index.html](./index.html) và [match.html](./match.html) đều có nút **Sửa lại** (`#editBtn`, cấu hình `CONFIG.editAfterDone` / `CONFIG.match.editAfterDone`, nhãn 15 ngôn ngữ `EDIT_LABELS`) sau khi làm xong: trong [match.html](./match.html), bấm `✏️ Sửa lại` (`editCurrentMix`) mở khóa bàn pha ngay trên mảng sơn hiện tại (giữ nguyên sơn trên khay, số giọt và lịch sử Hoàn tác; tương thích Match thường, HEX tự chọn, **Cứu màu pha sai**, **Ca phục chế** và **Một hỗn hợp, ba đích**); trong [index.html](./index.html), bấm `✏️ Sửa lại` (`onEditMix`) quay lại màn hình chọn màu mà vẫn giữ nguyên bộ màu gốc và công thức `state.sel` / `state.selOrder` vừa pha.
 - Bảng xếp hạng Match dùng Google Sheets khi CONFIG.match.rankingScriptUrl có URL /exec, hoặc API cùng máy chủ /api/match-ranking khi để trống. Mã triển khai ở [Code.gs](./apps-script/Code.gs); bản hướng dẫn README.md được giữ cục bộ. Bảng hạng ghi tỉ lệ trung bình và số vòng Match thường của từng người. Bấm tiêu đề cột để sắp xếp các dòng đang hiển thị; bấm lần nữa để đảo chiều. Mỗi đề thường tính một lần. Mở file HTML trực tiếp để chơi offline.
+- Cả [index.html](./index.html) và [match.html](./match.html) đều có tính năng **Hút màu từ ảnh** (`#photoPickBtn` / `#photoOv`, `createPhotoPicker` trong [js/modals.js](./js/modals.js) + `findNearestRecipe` trong [js/core.js](./js/core.js), chạy 100% offline qua `<canvas>`, hỗ trợ chọn file / kéo thả / dán ảnh `Ctrl+V`, lấy mẫu trung bình 3×3 kèm vòng ngắm, gợi ý công thức giọt sơn gần nhất) và **Tạo link đố bạn** (`?q=...` không cần server, `encodeChallenge` / `buildChallengeUrl` trong [js/core.js](./js/core.js), `decodeChallenge` / `createShareChallengeModal` trong [js/match-logic.js](./js/match-logic.js); đố trực tiếp từ `#shareChallengeBtn`, `#myQOv`, `#photoOv` hoặc `#ncShare` trên `#nameCard`).
 - Workspace không dùng `src/`, `server/`, `package.json` hay `dist/`; chỉnh sửa trực tiếp các file HTML ở gốc và các file trong `css/`, `js/`, `apps-script/Code.gs`, mở thẳng `index.html` / `match.html` để chơi offline hoặc đẩy lên GitHub Pages. Chạy kiểm thử tự động (không cần cài gói) bằng `node test.js`.
 
 ## Nhật ký bàn giao
@@ -272,3 +273,32 @@ Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hi�
   - `node test.js`: **10 passed, 0 failed** (mã thoát `0`), trong đó `pickPaintsForHex("#E8456B")` đạt 100%, `#FF0000` / `#00FF00` trả `null` dưới `250 ms`.
   - Brave headless trên `file://index.html` và `file://match.html`: **0 lỗi console**, `cm-loading` được gỡ sạch, cả hai trang dựng đủ 9 lọ sơn.
 - Bàn giao — Đã hoàn tất. Toàn bộ 13 mục của `/ponytail-audit` đã được xử lý và kiểm thử.
+
+**2026-12-18 00:39 UTC+7 · Antigravity · Đã xong · Thêm tính năng Hút màu từ ảnh thật (#B5) và Tạo link đố bạn (#C9)**
+
+- Phạm vi và thay đổi thực tế —
+  - [js/core.js](./js/core.js): thêm `findNearestRecipe(targetRgb, paints, maxDrops)` (duyệt tổ hợp 1–4 giọt + 2 bước tinh chỉnh tham lam, `< 10 ms`), `b64uEncode`/`b64uDecode`, `encodeChallenge` và `buildChallengeUrl` (UTF-8 an toàn cho tiếng Việt, lọc ký tự điều khiển).
+  - [js/modals.js](./js/modals.js): thêm `createPhotoPicker` chạy 100% offline trên `<canvas>` (chọn file, kéo thả, dán `Ctrl+V`, thu gọn tối đa 900px và thu hồi `ObjectURL`), lấy mẫu trung bình 3×3 kèm vòng ngắm `#photoPin`, hiện tên màu 15 ngôn ngữ + HEX copy được + mùa 12 sắc + công thức giọt sơn gần nhất; ở Match tự kiểm tra công thức đạt 100% bằng `pickPaintsForHex`.
+  - [js/match-logic.js](./js/match-logic.js): thêm `decodeChallenge(raw, orig9)` (hỗ trợ cả token đầy đủ kèm bộ 9 lọ sơn lẫn HEX trần `?q=E8456B`, luôn kiểm định `isPerfectRecipe` và từ chối màu bất khả thi), `createShareChallengeModal` (`#shareQOv`, tự điền tên đã lưu, tạo link trực tiếp, sao chép + Web Share API khi có) và nút `🔗 Đố bạn` (`#mqShare`) trong `createCustomHexModal`.
+  - [index.html](./index.html) & [js/mix.js](./js/mix.js): thêm `#photoPickBtn` cạnh `#rerollBtn`, modal `#photoOv` (thêm màu hút được vào "Màu của bạn" và chọn ngay hoặc tạo link đố bạn), và nút `#ncShare` trên `#nameCard` để sao chép nhanh link đố từ màu vừa pha.
+  - [match.html](./match.html) & [js/match.js](./js/match.js): thêm `#photoPickBtn`, `#shareChallengeBtn`, modal `#photoOv` và `#shareQOv`; đọc `?q=...` lúc mở trang để nạp đúng màu đích + bộ 9 lọ sơn + nhãn `💌 Đố từ <tên>: “<lời nhắn>”` trên `#mTarget`, tự dọn `?q=` khi qua màn mới hoặc đổi mùa.
+  - [css/base.css](./css/base.css) & [css/match.css](./css/match.css): hoàn thiện bố cục modal Hút từ ảnh (`.phCanvasWrap { width: fit-content; }` để vòng ngắm khớp chính xác cả ảnh dọc lẫn ảnh ngang) và modal Chia sẻ link đố, ẩn 2 nút mới trong Cứu màu / Phục chế / Ba đích.
+  - [test.js](./test.js): thêm 2 bài test cho `findNearestRecipe` và vòng mã hóa/giải mã link đố (`UTF-8`, bộ 9 màu, HEX trần, link lỗi/bất khả thi).
+- Kiểm tra —
+  - `node test.js`: **12 passed, 0 failed** (mã thoát `0`).
+  - Brave headless trên `file://index.html`, `file://match.html` và `file://match.html?q=...` (chứa `#E8456B`, tên `Minh`, lời nhắn tiếng Việt): **0 lỗi console**, hiển thị đúng nút `#photoPickBtn`, nạp chính xác màu đích `#E8456B` và hiển thị lời nhắn người đố.
+- Bàn giao — Đã hoàn tất. Chưa `git commit`/`push`.
+
+**2026-12-18 00:44 UTC+7 · Antigravity · Đã xong · Sửa hiển thị Bảng xếp hạng trên máy tính & thêm nút xóa từng màu trong bảng màu**
+
+- Phạm vi và thay đổi thực tế —
+  - [css/match.css](./css/match.css) & [css/studio.css](./css/studio.css):
+    - Mở rộng `#rankDialog` lên `min(500px, calc(100vw - 28px))` với bố cục flex cột cố định phần tiêu đề & nút bấm; `#rankList` có viền bo gọn, `scrollbar-gutter: stable`, `scrollbar-width: thin`, `border-collapse: separate`, ghim `thead th` (`position: sticky; top: 0; z-index: 2`) và tăng khoảng đệm phải (`14px`) để không bị cắt nửa dòng trên cùng khi cuộn và thanh cuộn máy tính không đè vào cột số vòng chơi.
+    - Mở rộng chiều rộng lọ sơn `#jars` trên màn hình `>= 600px` (`64px`) để tên màu (như `NGỌC LAM`) không bị cắt `...`.
+  - [js/core.js](./js/core.js): thêm hàm thuần `removeSavedColor({ hex, palId, book, customs, pals })` dùng chung giữa 2 trang.
+  - [js/modals.js](./js/modals.js), [js/mix.js](./js/mix.js), [js/match.js](./js/match.js), [css/base.css](./css/base.css): thêm nút xóa `.delSw` (`×`, xác nhận 2 chạm chuyển đỏ `Xóa?` / `?` tự hủy sau 2.6 giây, hỗ trợ bàn phím) cho từng màu trong cả **Sổ màu** (`#bookGrid`) và khu **Màu của bạn** (`#selCustom`). Khi đang lọc 1 bảng màu riêng sẽ gỡ màu khỏi bảng màu đó; khi ở tab **Tất cả** sẽ xóa sạch màu khỏi `cm_free_book`, `cm_custom`, `cm_pals` và bỏ chọn nếu đang chọn, giữ nguyên vị trí cuộn.
+  - [test.js](./test.js): thêm test cho `removeSavedColor` (cả xóa theo bảng màu riêng lẫn xóa toàn bộ).
+- Kiểm tra —
+  - `node test.js`: **13 passed, 0 failed** (mã thoát `0`).
+  - Brave headless trên `file://index.html` và `file://match.html`: **0 lỗi console**, `cm-loading` gỡ sạch, dựng đủ 9 lọ sơn.
+- Bàn giao — Đã hoàn tất. Chưa `git commit`/`push`.
