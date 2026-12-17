@@ -360,49 +360,55 @@ test("createRanking prompts unnamed players and unifies stats via getStats()", (
 });
 
 // 5. Apps Script Code.gs tests
-test("apps-script/Code.gs: write lock, dedup, cached read path, rate limit, row cap, and error logging", () => {
+test("apps-script/Code.gs: migrate and verify Players, archive logs, recover interrupted writes and deduplicate retries", () => {
   const rows = [];
   let lockCalls = 0;
   let sheetReads = 0;
   const cacheMap = new Map();
   const loggedErrors = [];
 
-  const mockSheet = {
-    getLastRow: () => rows.length,
-    getDataRange() {
-      return {
-        getValues() {
-          sheetReads++;
-          return rows.map((r) => r.slice());
-        }
-      };
-    },
-    getRange(r, c, nr, nc) {
-      return {
-        getValues() {
-          sheetReads++;
-          const out = [];
-          for (let i = 0; i < nr; i++) out.push((rows[r - 1 + i] || []).slice(c - 1, c - 1 + nc));
-          return out;
-        },
-        setValues(vals) {
-          for (let i = 0; i < vals.length; i++) rows[r - 1 + i] = vals[i].slice();
-        }
-      };
-    },
-    appendRow(row) { rows.push(row.slice()); }
-  };
-
-  let existingSheet = null;
+  const tabs = new Map();
+  const playerRows = [];
+  let interrupt = '';
+  function makeSheet(name) {
+    const data = name === 'Players' ? playerRows : name === 'MatchScores' && !tabs.size ? rows : [];
+    const tab = {
+      getName: () => name,
+      setName(next) { tabs.delete(name); name = next; tabs.set(name, tab); },
+      getLastRow: () => data.length,
+      getMaxRows: () => Math.max(1000, data.length),
+      insertRowsAfter() {},
+      getDataRange: () => tab.getRange(1, 1, data.length, 5),
+      getRange(r,c,n,w) {
+        return {
+          getValues() { sheetReads++; return data.slice(r-1,r-1+n).map(row => row.slice(c-1,c-1+w)); },
+          setValues(values) {
+            if (name === interrupt) { interrupt = ''; throw Error('simulated interruption'); }
+            values.forEach((row,i) => { data[r+i-1] = [...row]; });
+          },
+          createTextFinder(pattern) {
+            return { useRegularExpression(){return this}, matchEntireCell(){return this},
+              findAll() { return data.slice(r-1,r-1+n).flatMap((row,i) =>
+                new RegExp(pattern).test(row[c-1]) ? [{getRow:()=>r+i}] : []); }
+            };
+          }
+        };
+      },
+      appendRow(row) { data.push([...row]); }
+    };
+    tabs.set(name, tab);
+    return tab;
+  }
   const mockSS = {
     getId: () => "mock-sheet-id",
-    getSheetByName: (name) => (name === "MatchScores" ? existingSheet : null),
-    insertSheet: () => { existingSheet = mockSheet; return mockSheet; }
+    getSheets: () => [...tabs.values()],
+    getSheetByName: name => tabs.get(name) || null,
+    insertSheet: makeSheet
   };
 
   const propsMap = new Map();
   const gsCtx = vm.createContext({
-    console: { error: (...args) => loggedErrors.push(args.join(" ")) },
+    console: { log() {}, error: (...args) => loggedErrors.push(args.join(" ")) },
     Date,
     Math,
     JSON,
@@ -458,8 +464,17 @@ test("apps-script/Code.gs: write lock, dedup, cached read path, rate limit, row 
 
   new vm.Script(read("apps-script/Code.gs"), { filename: "apps-script/Code.gs" }).runInContext(gsCtx);
 
+  const legacy = makeSheet('MatchScores');
+  legacy.appendRow([new Date(),'x'.repeat(43),'First','r_'+'a'.repeat(32),6]);
+  const oldToken = 'c'.repeat(32);
+  const oldKey = gsCtx.hashToken(oldToken);
+  for (const [id,pct] of [['r_'+'d'.repeat(32),0],['r_'+'e'.repeat(32),77],['','']]) {
+    legacy.appendRow([new Date(),oldKey,'\u200BExisting',id,pct]);
+  }
   gsCtx.setupRanking();
-  assert.equal(rows.length, 1, "setupRanking creates header row");
+  gsCtx.setupRanking();
+  assert.equal(playerRows.length, 2);
+  assert.deepEqual(playerRows[1].slice(2), [77,2,3]);
 
   const hex32 = (n) => n.toString(16).padStart(32, "0");
   const token = hex32(1);
@@ -512,10 +527,25 @@ test("apps-script/Code.gs: write lock, dedup, cached read path, rate limit, row 
   }
   assert.equal(limited && limited.error, "Too many requests");
 
-  // Row cap check (MAX_ROWS = 20000)
-  for (let i = rows.length; i <= 20000; i++) rows.push([new Date(), "p" + i, "\u200BU" + i, "r_" + i, 80]);
-  const full = post({ token: hex32(888), name: "Late", scores: [{ id: hex32(3001), pct: 80 }] });
-  assert.equal(full.error, "Leaderboard full");
+  // A pre-migration score must remain idempotent, even after the ledger rotates.
+  for (let i = rows.length; i <= 20000; i++) rows.push([new Date(),oldKey,'\u200BExisting','','']);
+  gsCtx.setupRanking();
+  const id4 = hex32(3001);
+  interrupt = 'Players';
+  const interrupted = post({token:oldToken,name:'Existing',scores:[{id:id4,pct:67}]});
+  assert.ok(interrupted.error);
+  assert.ok(tabs.has('MatchScores_archive_20000'));
+  const recovered = post({token:oldToken,name:'Existing',scores:[
+    {id:'d'.repeat(32),pct:100},{id:id4,pct:100},{id:id4,pct:100}]});
+  assert.equal(recovered.me.rounds,3);
+  assert.equal(recovered.me.avg,48);
+  assert.equal(tabs.get('MatchScores').getLastRow(),2);
+  assert.equal(post({token:oldToken,name:'Renamed',scores:[]}).me.rounds,3);
+  // Simulate the Players write succeeding just before the cursor write failed.
+  propsMap.set('playersCursor','20000');
+  gsCtx.setupRanking();
+  assert.equal(playerRows.find(row=>row[0]===oldKey)[2],144);
+  assert.equal(playerRows.find(row=>row[0]===oldKey)[3],3);
 
   // Error logging check
   const bad = JSON.parse(gsCtx.doPost({ postData: { contents: "{bad-json" } })._text);

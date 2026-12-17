@@ -53,6 +53,7 @@
     createShareChallengeModal,
     createCustomHexModal,
     createRanking,
+    freshId,
     runTossHalf,
     flyToSlot,
     playPerfectFx,
@@ -1071,9 +1072,10 @@
         store.set("cm_match_cur", T0);
       }
       if (!rescue && !T0.custom && !T0.ranked) {
+        const saved = store.get("cm_match_cur", null);
+        if (!(saved?.roundId === T0.roundId && saved.ranked)) onScore(sc.pct, T0.roundId);
         T0.ranked = true;
         store.set("cm_match_cur", T0);
-        onScore(sc.pct);
       }
       drawLocalStats();
       onSaveMixedColor(state2.current);
@@ -1440,6 +1442,10 @@
     }
     if (!curT || curT.stage !== stage || curT.free !== 6 || (curT.season || "all") !== state.mSeason || !Array.isArray(curT.rgb)) {
       curT = targetGen.consumePrecomputed(stage, state.mSeason) || targetGen.generate(stage, state.mSeason);
+      curT.roundId = freshId();
+      store.set("cm_match_cur", curT);
+    } else if (!curT.roundId) {
+      curT.roundId = freshId();
       store.set("cm_match_cur", curT);
     }
     return curT;

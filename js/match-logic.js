@@ -1347,11 +1347,12 @@
         document.querySelectorAll(".matchDialog [data-close]").forEach((b) => b.textContent = t2(4));
         if (id("rankDialog").open) drawBoard();
       },
-      record(pct) {
+      record(pct, id = freshId()) {
         const p = player();
+        if (p.pending.some(score => score.id === id)) return;
         p.n++;
         p.sum += pct;
-        p.pending.push({ id: freshId(), pct });
+        p.pending.push({ id, pct });
         store.set(statsKey, p);
         drawBoard();
         if (p.name) sync();
@@ -1963,6 +1964,7 @@
     bayesianScore,
     wireDialog,
     createRanking,
+    freshId,
     runTossHalf,
     paintCentre,
     flyToSlot,

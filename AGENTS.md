@@ -10,6 +10,8 @@ Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hi�
 
 ## Trạng thái hiện tại
 
+- BXH đang dùng Apps Script phiên bản 5. Tab `Players` lưu tổng điểm và số vòng theo người chơi. `MatchScores` lưu lịch sử và mã lượt để nhận biết yêu cầu gửi lại. Chạy `setupRanking()` để đối soát từng người.
+
 - Hai trang [index.html](./index.html) (Pha tự do) và [match.html](./match.html) (Match) đã được tách hoàn toàn HTML, CSS và JS thành các file độc lập không cần bước build (dùng `<link rel="stylesheet">` và `<script src>` thường với namespace `window.CM`, chạy trực tiếp cả offline `file://` lẫn GitHub Pages):
   - **CSS (`css/`):** [css/base.css](./css/base.css) (token, layout chung, lọ sơn, modals), [css/mix.css](./css/mix.css) (riêng Pha tự do), [css/match.css](./css/match.css) (riêng Match & bảng xếp hạng), [css/studio.css](./css/studio.css) (khối chung “Shared studio frame” và “Shared paint samples and result cards”, nạp sau cùng ở cả hai trang).
   - **JS dùng chung (`js/`):** [js/config.js](./js/config.js) (`CONFIG`, `CONFIG.match.rankingScriptUrl`, `BASE_PAINTS`, nhãn nút), [js/data-colors.js](./js/data-colors.js) (`COLOR_NAMES`), [js/data-i18n.js](./js/data-i18n.js) (`STRINGS`, `ABOUT`, mùa 12/4), [js/core.js](./js/core.js) (toán pha màu trừ sáng, `store`, ngôn ngữ, palette), [js/engine.js](./js/engine.js) (`createPaintField`, `createRenderer`, `createKnifeController`, `createAudioEngine`, `blobCanvas`), [js/modals.js](./js/modals.js) (Season Popover, Palette Sheet, Swatch Book, Menu/About, Toast, Copy HEX, nút bật/tắt bóng).
@@ -350,3 +352,13 @@ Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hi�
   - `node test.js`: **14 passed, 0 failed**.
   - Brave headless trên `file://index.html` và `file://match.html`: **0 lỗi console**, có `.bulkBar` và đủ 9 lọ sơn.
 - Bàn giao — Đã hoàn tất. Chưa `git commit`/`push`.
+
+**2026-12-18 01:39 UTC+7 · Codex · Đã xong · Tổng hợp BXH trong Players**
+
+- Phạm vi: di trú MatchScores sang Players, lưu lịch sử và chống trùng trong Apps Script, mã vòng ổn định và kiểm thử.
+- Đã thêm Players, đối soát khi setup, điểm kiểm tra sau mỗi lô và quay vòng tab lịch sử ở ngưỡng 20.000. Giữ cách tính của bản cũ với lịch sử thực tế thiếu tiêu đề: dòng đầu vẫn lưu nguyên và mã lượt được giữ để chống trùng.
+- Kiểm tra: 14/14 test đạt, gồm gửi lại sau khi ghi dở và nhận diện mã trong kho lưu trữ. Đã triển khai phiên bản 5 trên URL /exec hiện tại. Lần đối soát trực tiếp lúc 01:46 xác nhận 1.505 người chơi khớp với 9.685 dòng lịch sử. API trả đủ 50 hạng.
+
+**2026-12-18 · Codex · Đang làm · Xuất bản chống trùng và thử chấm lại trên Pages**
+
+- Chỉ đưa thay đổi BXH lên main. Kiểm tra trên Pages bằng một lượt Match thường, chấm lại cùng màu đích rồi đối chiếu số vòng và tổng điểm.
