@@ -1067,14 +1067,14 @@
           }, 400);
         }
       });
-      if (!rescue && sc.pct > (T0.best || 0)) {
-        T0.best = sc.pct;
-        store.set("cm_match_cur", T0);
-      }
-      if (!rescue && !T0.custom && !T0.ranked) {
+      if (!rescue) {
         const saved = store.get("cm_match_cur", null);
-        if (!(saved?.roundId === T0.roundId && saved.ranked)) onScore(sc.pct, T0.roundId);
-        T0.ranked = true;
+        if (saved?.roundId === T0.roundId && saved.ranked) T0.ranked = true;
+        T0.best = Math.max(sc.pct, T0.best || 0, saved?.roundId === T0.roundId ? saved.best || 0 : 0);
+        if (!T0.custom && !T0.ranked) {
+          onScore(sc.pct, T0.roundId);
+          T0.ranked = true;
+        }
         store.set("cm_match_cur", T0);
       }
       drawLocalStats();
