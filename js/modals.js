@@ -347,6 +347,124 @@
     };
   }
 
+  function createBulkDeleteController({ getLang, audio, onDeleteMany, onRender }) {
+    let active = false;
+    let confirmMode = null;
+    let confirmTimer = 0;
+    const selected = new Set();
+    let lastAllHexes = [];
+
+    const clearConfirm = () => {
+      confirmMode = null;
+      clearTimeout(confirmTimer);
+    };
+
+    const reset = () => {
+      active = false;
+      selected.clear();
+      clearConfirm();
+    };
+
+    const setActive = (next) => {
+      active = !!next;
+      if (!active) selected.clear();
+      clearConfirm();
+      audio.stickyClick(0.25);
+      onRender();
+    };
+
+    const toggleHex = (hex) => {
+      const h = lc(hex);
+      if (!h) return;
+      clearConfirm();
+      if (selected.has(h)) selected.delete(h);
+      else selected.add(h);
+      audio.stickyClick(selected.has(h) ? 0.45 : 0.25);
+      onRender();
+    };
+
+    const syncBar = (barEl, allHexes) => {
+      if (!barEl) return;
+      lastAllHexes = [...new Set(allHexes.map((h) => lc(h)).filter(Boolean))];
+      for (const h of [...selected]) {
+        if (!lastAllHexes.includes(h)) selected.delete(h);
+      }
+      if (!lastAllHexes.length || !onDeleteMany) {
+        barEl.hidden = true;
+        barEl.replaceChildren();
+        return;
+      }
+      barEl.hidden = false;
+      const vi = getLang() === "vi";
+      const allPicked = lastAllHexes.length > 0 && selected.size === lastAllHexes.length;
+      const count = selected.size;
+      if (active) {
+        const selAllLbl = allPicked ? (vi ? "Bỏ chọn" : "Unselect") : (vi ? "Chọn hết" : "Select all");
+        const delSelLbl = confirmMode === "selected"
+          ? (vi ? `Xóa ${count} màu?` : `Delete ${count}?`)
+          : (vi ? `🗑 Xóa (${count})` : `🗑 Delete (${count})`);
+        const doneLbl = vi ? "✕ Xong" : "✕ Done";
+        barEl.innerHTML =
+          `<button type="button" class="bulkBtn" data-bulk="toggleAll">${esc(selAllLbl)}</button>` +
+          `<button type="button" class="bulkBtn danger${confirmMode === "selected" ? " q" : ""}" data-bulk="delSel" ${count ? "" : "disabled"}>${esc(delSelLbl)}</button>` +
+          `<button type="button" class="bulkBtn" data-bulk="exit">${esc(doneLbl)}</button>`;
+      } else {
+        const pickLbl = vi ? "☑ Chọn nhiều" : "☑ Select";
+        const delAllLbl = confirmMode === "all"
+          ? (vi ? `Xóa tất cả (${lastAllHexes.length})?` : `Delete all (${lastAllHexes.length})?`)
+          : (vi ? `🗑 Xóa tất cả (${lastAllHexes.length})` : `🗑 Delete all (${lastAllHexes.length})`);
+        barEl.innerHTML =
+          `<button type="button" class="bulkBtn" data-bulk="enter">${esc(pickLbl)}</button>` +
+          `<button type="button" class="bulkBtn danger${confirmMode === "all" ? " q" : ""}" data-bulk="delAll">${esc(delAllLbl)}</button>`;
+      }
+    };
+
+    const handleBarClick = (e) => {
+      const btn = e.target.closest("[data-bulk]");
+      if (!btn || btn.disabled) return;
+      const act = btn.dataset.bulk;
+      if (act === "enter") { setActive(true); return; }
+      if (act === "exit") { setActive(false); return; }
+      if (act === "toggleAll") {
+        clearConfirm();
+        if (selected.size === lastAllHexes.length) selected.clear();
+        else lastAllHexes.forEach((h) => selected.add(h));
+        audio.stickyClick(0.3);
+        onRender();
+        return;
+      }
+      if (act === "delSel" || act === "delAll") {
+        const mode = act === "delSel" ? "selected" : "all";
+        const list = mode === "selected" ? [...selected] : lastAllHexes.slice();
+        if (!list.length) return;
+        if (confirmMode === mode) {
+          clearConfirm();
+          active = false;
+          selected.clear();
+          onDeleteMany(list);
+        } else {
+          clearConfirm();
+          confirmMode = mode;
+          audio.stickyClick(0.2);
+          onRender();
+          confirmTimer = setTimeout(() => {
+            confirmMode = null;
+            onRender();
+          }, 2600);
+        }
+      }
+    };
+
+    return {
+      isActive: () => active,
+      has: (hex) => selected.has(lc(hex)),
+      reset,
+      toggleHex,
+      syncBar,
+      handleBarClick
+    };
+  }
+
   function createSwatchBook({ state: state2, t: t2, getLang: getLang2, audio: audio2, paletteSheet: paletteSheet2, seasonPopover: seasonPopover2, onSelectFromBook, onDeleteColor }) {
     var _a, _b;
     const ovEl = document.getElementById("bookOv");
@@ -372,6 +490,30 @@
     let renderToken = 0;
     let delConfirmHex = null;
     let delResetTimer = 0;
+    const bulkBar = document.createElement("div");
+    bulkBar.className = "bulkBar bookBulk";
+    bulkBar.hidden = true;
+    gridEl.parentNode.insertBefore(bulkBar, gridEl);
+    const bulk = createBulkDeleteController({
+      getLang: getLang2,
+      audio: audio2,
+      onDeleteMany: onDeleteColor
+        ? (hexes) => {
+            const card = gridEl.closest(".card");
+            const sc = card ? card.scrollTop : 0;
+            onDeleteColor({ hexes, palId: state2.bookPal });
+            show();
+            if (card) card.scrollTop = sc;
+          }
+        : null,
+      onRender: () => {
+        const card = gridEl.closest(".card");
+        const sc = card ? card.scrollTop : 0;
+        show();
+        if (card) card.scrollTop = sc;
+      }
+    });
+    bulkBar.addEventListener("click", bulk.handleBarClick);
     const clearDelConfirm = () => {
       delConfirmHex = null;
       clearTimeout(delResetTimer);
@@ -470,20 +612,26 @@
       if (book2.length && !shown.length) {
         gridEl.innerHTML = `<div class="empty" style="grid-column:1/-1">${q ? t2("noHit") : t2("palEmpty")}</div>`;
       }
+      const allMatchingHexes = shown.map((b) => b.hex);
+      bulk.syncBar(bulkBar, book2.length ? allMatchingHexes : []);
+      gridEl.classList.toggle("bulkPick", bulk.isActive());
       const total = shown.length;
       shown = shown.slice(0, showLimit);
       if (book2.length && total) {
         const delLabel = lang2 === "vi" ? "Xóa màu" : "Delete color";
+        const picking = bulk.isActive();
         gridEl.innerHTML = shown.map((b) => {
           const rgb = hex2rgb(b.hex);
           const nm = nameOf(rgb);
           const tagCount = paletteSheet2.palsOf(b.hex).length;
           const tagHtml = `<span class="tag${tagCount ? " on" : ""}" data-tag="${lc(b.hex)}">${tagCount ? "✓" + (tagCount > 1 ? tagCount : "") : "+"}</span>`;
-          const delHtml = onDeleteColor ? `<span class="delSw" role="button" tabindex="0" data-del-hex="${lc(b.hex)}" aria-label="${esc(delLabel)}" title="${esc(delLabel)}">×</span>` : "";
+          const delHtml = onDeleteColor && !picking ? `<span class="delSw" role="button" tabindex="0" data-del-hex="${lc(b.hex)}" aria-label="${esc(delLabel)}" title="${esc(delLabel)}">×</span>` : "";
+          const checked = picking && bulk.has(b.hex);
+          const chkHtml = picking ? `<span class="pickChk${checked ? " on" : ""}">${checked ? "✓" : ""}</span>` : "";
           const sk = seasonOf(b.hex);
           const seasonHtml = `<span class="se">${SEASON_ICONS[sk]} ${seasonName(sk, lang2)}</span>`;
           const recipeHtml = b.rec && b.rec.length ? `<div class="bkr">${b.rec.map((r) => `<i style="--c:${r.h}">${recipeName(r)}×${r.n}</i>`).join("")}</div>` : "";
-          return `<div class="bk" data-hex="${b.hex}">` + delHtml + tagHtml + `<div class="bkimg"></div><div class="t">${nm[lang2]}<span class="hx" data-copy="${b.hex.toUpperCase()}">${b.hex.toUpperCase()}<i>⧉</i></span><span class="cv">${formatColorValues(b.hex)}</span>` + seasonHtml + recipeHtml + `</div></div>`;
+          return `<div class="bk${checked ? " delSel" : ""}" data-hex="${b.hex}">` + chkHtml + delHtml + tagHtml + `<div class="bkimg"></div><div class="t">${nm[lang2]}<span class="hx" data-copy="${b.hex.toUpperCase()}">${b.hex.toUpperCase()}<i>⧉</i></span><span class="cv">${formatColorValues(b.hex)}</span>` + seasonHtml + recipeHtml + `</div></div>`;
         }).join("");
       }
       if (total > showLimit) {
@@ -534,6 +682,10 @@
       gridEl.querySelectorAll(".bk").forEach((el) => {
         el.onclick = (e) => {
           if (e.target.closest(".delSw, [data-tag], [data-copy]")) return;
+          if (bulk.isActive()) {
+            bulk.toggleHex(el.dataset.hex);
+            return;
+          }
           if (onSelectFromBook(el.dataset.hex)) {
             close();
           }
@@ -583,6 +735,7 @@
     });
     function close() {
       clearDelConfirm();
+      bulk.reset();
       ovEl.classList.remove("show");
     }
     viewEl.addEventListener("click", (e) => {
@@ -1273,6 +1426,7 @@
     createCopyHex,
     bindCopyDelegation,
     createGlossController,
+    createBulkDeleteController,
     createPhotoPicker
   });
 })(window.CM = window.CM || {});

@@ -27,7 +27,7 @@
     saveHandedness,
     loadPalettes,
     buildKeepMask,
-    removeSavedColor,
+    removeSavedColors,
     createPaintField,
     createRenderer,
     createKnifeController,
@@ -1558,8 +1558,9 @@
     audio,
     paletteSheet,
     seasonPopover,
-    onDeleteColor({ hex, palId }) {
-      const res = removeSavedColor({ hex, palId, book: state.book, customs, pals: state.pals });
+    onDeleteColor({ hex, hexes, palId }) {
+      const list = hexes && hexes.length ? hexes : hex ? [hex] : [];
+      const res = removeSavedColors({ hexes: list, palId, book: state.book, customs, pals: state.pals });
       if (!res.removed) return;
       if (res.scope === "all") {
         state.book = res.book;
@@ -1567,11 +1568,17 @@
         store.set("cm_free_book", state.book);
         store.set("cm_custom", customs);
         store.set("cm_pals", state.pals);
-        showToast(lang === "vi" ? `Đã xóa màu ${hex.toUpperCase()}` : `Deleted ${hex.toUpperCase()}`);
+        const msg = list.length === 1
+          ? (lang === "vi" ? `Đã xóa màu ${list[0].toUpperCase()}` : `Deleted ${list[0].toUpperCase()}`)
+          : (lang === "vi" ? `Đã xóa ${res.removed} màu` : `Deleted ${res.removed} colors`);
+        showToast(msg);
       } else {
         store.set("cm_pals", state.pals);
         const palTitle = res.palId === "fav" ? t("favName") : res.palName;
-        showToast(lang === "vi" ? `Đã gỡ ${hex.toUpperCase()} khỏi ${palTitle}` : `Removed ${hex.toUpperCase()} from ${palTitle}`);
+        const msg = list.length === 1
+          ? (lang === "vi" ? `Đã gỡ ${list[0].toUpperCase()} khỏi ${palTitle}` : `Removed ${list[0].toUpperCase()} from ${palTitle}`)
+          : (lang === "vi" ? `Đã gỡ ${res.removed} màu khỏi ${palTitle}` : `Removed ${res.removed} colors from ${palTitle}`);
+        showToast(msg);
       }
       audio.stickyClick(0.3);
     },

@@ -31,7 +31,7 @@ Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hi�
 - Giới hạn số lượng màu đã được bỏ ở chế độ tự do và Match thường: trong [index.html](./index.html) đặt `CONFIG.maxDistinctColors: 0` (chọn bao nhiêu màu khác nhau tùy ý, thanh `#jars` cuộn ngang gọn); trong [match.html](./match.html) đặt `CONFIG.match.maxDabs: 0` (thả không giới hạn phần sơn ở Match thường, riêng chế độ **Cứu màu pha sai** vẫn giữ `rescueLimit = 3`).
 - Cả [index.html](./index.html) và [match.html](./match.html) đều có nút bật/tắt bóng phần trộn màu (`#glossBtn` ở góc phải trên `#dishBox`, cấu hình `CONFIG.mixGlossToggle` / `CONFIG.match.mixGlossToggle`, lưu chung qua `localStorage` khóa `cm_mix_gloss`). Khi tắt bóng (`renderer.setGloss(false)`), khay trộn bỏ bóng đổ nền (`sa`), đổ sáng/phản chiếu 3D (`lightPx`), viền tối (`ed`) và bóng khung `#dish` (`.no-gloss`) để hiển thị màu pha phẳng đúng sắc độ thực; dữ liệu nét khuấy vẫn được giữ nguyên khi bật lại.
 - Cả [index.html](./index.html) và [match.html](./match.html) đều có nút **Sửa lại** (`#editBtn`, cấu hình `CONFIG.editAfterDone` / `CONFIG.match.editAfterDone`, nhãn 15 ngôn ngữ `EDIT_LABELS`) sau khi làm xong: trong [match.html](./match.html), bấm `✏️ Sửa lại` (`editCurrentMix`) mở khóa bàn pha ngay trên mảng sơn hiện tại (giữ nguyên sơn trên khay, số giọt và lịch sử Hoàn tác; tương thích Match thường, HEX tự chọn, **Cứu màu pha sai**, **Ca phục chế** và **Một hỗn hợp, ba đích**); trong [index.html](./index.html), bấm `✏️ Sửa lại` (`onEditMix`) quay lại màn hình chọn màu mà vẫn giữ nguyên bộ màu gốc và công thức `state.sel` / `state.selOrder` vừa pha.
-- Bảng xếp hạng Match dùng Google Sheets khi CONFIG.match.rankingScriptUrl có URL /exec, hoặc API cùng máy chủ /api/match-ranking khi để trống. Mã triển khai ở [Code.gs](./apps-script/Code.gs); bản hướng dẫn README.md được giữ cục bộ. Bảng hạng ghi tỉ lệ trung bình và số vòng Match thường của từng người. Bấm tiêu đề cột để sắp xếp các dòng đang hiển thị; bấm lần nữa để đảo chiều. Mỗi đề thường tính một lần. Mở file HTML trực tiếp để chơi offline.
+- Bảng xếp hạng Match dùng Google Sheets khi CONFIG.match.rankingScriptUrl có URL /exec, hoặc API cùng máy chủ /api/match-ranking khi để trống. Mã triển khai ở [Code.gs](./apps-script/Code.gs); bản hướng dẫn README.md được giữ cục bộ. Bảng hạng xếp mặc định theo **Điểm tin cậy Bayesian** `(Tổng % + 10×85) / (Số vòng + 10)`, hiển thị cột Điểm, Tỉ lệ TB và Số vòng Match thường. Bấm tiêu đề cột để sắp xếp các dòng đang hiển thị; bấm lần nữa để đảo chiều. Mỗi đề thường tính một lần. Mở file HTML trực tiếp để chơi offline.
 - Cả [index.html](./index.html) và [match.html](./match.html) đều có tính năng **Hút màu từ ảnh** (`#photoPickBtn` / `#photoOv`, `createPhotoPicker` trong [js/modals.js](./js/modals.js) + `findNearestRecipe` trong [js/core.js](./js/core.js), chạy 100% offline qua `<canvas>`, hỗ trợ chọn file / kéo thả / dán ảnh `Ctrl+V`, lấy mẫu trung bình 3×3 kèm vòng ngắm, gợi ý công thức giọt sơn gần nhất) và **Tạo link đố bạn** (`?q=...` không cần server, `encodeChallenge` / `buildChallengeUrl` trong [js/core.js](./js/core.js), `decodeChallenge` / `createShareChallengeModal` trong [js/match-logic.js](./js/match-logic.js); đố trực tiếp từ `#shareChallengeBtn`, `#myQOv`, `#photoOv` hoặc `#ncShare` trên `#nameCard`).
 - Workspace không dùng `src/`, `server/`, `package.json` hay `dist/`; chỉnh sửa trực tiếp các file HTML ở gốc và các file trong `css/`, `js/`, `apps-script/Code.gs`, mở thẳng `index.html` / `match.html` để chơi offline hoặc đẩy lên GitHub Pages. Chạy kiểm thử tự động (không cần cài gói) bằng `node test.js`.
 
@@ -323,3 +323,30 @@ Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hi�
   - `node test.js`: **13 passed, 0 failed**.
   - Chụp ảnh trực tiếp `#rankDialog` bằng Brave headless (`900×820`) với 16 dòng mẫu gồm `#681 Nam · Bạn 71.0% 3`: xác nhận hàng tiêu đề và dòng `#681` hiển thị trọn vẹn, không cắt nửa số, không bị thanh cuộn che.
 - Bàn giao — Đã hoàn tất. Đã push lên `origin/main`.
+
+**2026-12-18 01:00 UTC+7 · Antigravity · Đã xong · Xếp hạng BXH theo Điểm tin cậy Bayesian `(Tổng% + 10×85) / (Số vòng + 10)`**
+
+- Phạm vi và thay đổi thực tế —
+  - [apps-script/Code.gs](./apps-script/Code.gs): thêm `BAYES_PRIOR_ROUNDS = 10`, `BAYES_PRIOR_AVG = 85`, `bayesScore(total, count)`, xếp hạng mặc định giảm dần theo `score` (rồi `avg`, `rounds`), trả trường `score` trong `items`/`me`, và nâng `CACHE_KEY = 'ranking_v2'` để làm mới cache ngay khi deploy.
+  - [js/match-logic.js](./js/match-logic.js): thêm và export `bayesianScore(avg, rounds)`, đặt `sortKey = "score"` làm mặc định, thêm cột **Điểm** (`Score`, 15 ngôn ngữ, có tooltip công thức), tự tính `score` phía client nếu server chưa redeploy, và hiện điểm của bạn trên `#rankStats` khi đủ `>= 3` vòng.
+  - [css/match.css](./css/match.css): mở rộng `#rankDialog` lên `580px`, in đậm cột `.rkScore` để 5 cột hiển thị gọn trên cả máy tính lẫn điện thoại.
+  - [index.html](./index.html) & [match.html](./match.html): tăng `?v=20261218c`.
+  - [test.js](./test.js): bổ sung kiểm thử `bayesianScore` và kiểm chứng `apps-script/Code.gs` xếp `10 vòng · 96%` (`90.5`) trên `3 vòng · 98%` (`88.0`).
+- Kiểm tra —
+  - `node test.js`: **14 passed, 0 failed**.
+  - Brave headless trên `file://index.html` và `file://match.html`: **0 lỗi console**.
+- Bàn giao — Đã hoàn tất. Chưa `git commit`/`push`; lưu ý cập nhật & deploy phiên bản mới của [apps-script/Code.gs](./apps-script/Code.gs) trên Google Apps Script để Top 50 phía server cũng xếp theo điểm Bayesian.
+
+**2026-12-18 01:02 UTC+7 · Antigravity · Đã xong · Thêm nút xóa tất cả màu & chế độ tích chọn để xóa nhanh nhiều màu**
+
+- Phạm vi và thay đổi thực tế —
+  - [js/core.js](./js/core.js): thêm `removeSavedColors({ hexes, palId, book, customs, pals })` dùng chung cho xóa lẻ, xóa nhiều và xóa tất cả (giữ `removeSavedColor` gọi lại nó).
+  - [js/modals.js](./js/modals.js): thêm helper `createBulkDeleteController` quản lý chế độ tích chọn nhiều màu (`.bulkBar`, `Chọn nhiều`, `Chọn hết / Bỏ chọn`, `Xóa (N)`, `Xóa tất cả (M)`, `Xong`) với xác nhận 2 chạm chống bấm nhầm; gắn trực tiếp vào `createSwatchBook` (hiển thị ô tích `.pickChk` và viền đỏ `.delSel` trên từng thẻ màu).
+  - [js/mix.js](./js/mix.js) & [js/match.js](./js/match.js): gắn `createBulkDeleteController` vào khu **Màu của bạn** (`#selCustom`) ở `index.html` và nối `removeSavedColors` cho `onDeleteColor` ở cả hai trang (giữ nguyên logic: đang lọc bảng màu riêng sẽ gỡ khỏi bảng màu đó, đang xem "Tất cả" sẽ xóa khỏi Sổ màu + Màu của bạn + các bảng màu).
+  - [css/base.css](./css/base.css): thêm kiểu dáng cho `.bulkBar`, `.bulkBtn`, `.pickChk` và `.delSel`.
+  - [index.html](./index.html) & [match.html](./match.html): tăng `?v=20261218d`.
+  - [test.js](./test.js): bổ sung kiểm thử `removeSavedColors` cho xóa hàng loạt.
+- Kiểm tra —
+  - `node test.js`: **14 passed, 0 failed**.
+  - Brave headless trên `file://index.html` và `file://match.html`: **0 lỗi console**, có `.bulkBar` và đủ 9 lọ sơn.
+- Bàn giao — Đã hoàn tất. Chưa `git commit`/`push`.

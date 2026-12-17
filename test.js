@@ -467,22 +467,31 @@ test("apps-script/Code.gs: write lock, dedup, cached read path, rate limit, row 
   const post = (payload) => JSON.parse(gsCtx.doPost({ postData: { contents: JSON.stringify(payload) } })._text);
   const get = () => JSON.parse(gsCtx.doGet()._text);
 
-  // Submit 3 rounds -> qualifies for leaderboard (count >= 3)
+  // Submit 3 rounds for Player A (98% avg -> Bayesian ~88.0) and 10 rounds for Player B (96% avg -> Bayesian 90.5)
   const w1 = post({
     token,
     name: "Merlin",
-    scores: [{ id: r1, pct: 90 }, { id: r2, pct: 95 }, { id: r3, pct: 100 }]
+    scores: [{ id: r1, pct: 98 }, { id: r2, pct: 98 }, { id: r3, pct: 98 }]
   });
   assert.deepEqual(w1.ack, [r1, r2, r3]);
   assert.equal(w1.items.length, 1);
   assert.equal(w1.items[0].name, "Merlin");
   assert.equal(w1.items[0].rounds, 3);
+  assert.ok(Math.abs(w1.items[0].score - (294 + 850) / 13) < 1e-6, "Expected Bayesian score on item");
   assert.equal(w1.me.rank, 1);
+
+  // Player B plays 10 rounds at 96% -> Bayesian score 90.5 beats Player A's 3 rounds at 98% (88.0)
+  const tokenB = hex32(2);
+  const bScores = Array.from({ length: 10 }, (_, i) => ({ id: hex32(500 + i), pct: 96 }));
+  const wB = post({ token: tokenB, name: "Steady", scores: bScores });
+  assert.equal(wB.items[0].name, "Steady", "10 rounds @ 96% should outrank 3 rounds @ 98% under Bayesian scoring");
+  assert.equal(wB.items[1].name, "Merlin");
+  assert.equal(wB.me.rank, 1);
 
   // Duplicate submission should be deduped while still returning ack
   const wDup = post({ token, name: "Merlin", scores: [{ id: r1, pct: 10 }] });
   assert.deepEqual(wDup.ack, [r1]);
-  assert.equal(wDup.items[0].rounds, 3, "Duplicate score ID must not increment rounds");
+  assert.equal(wDup.items[1].rounds, 3, "Duplicate score ID must not increment rounds");
 
   // Cached read path: 0 locks and 0 sheet reads
   const locksBefore = lockCalls;
@@ -491,8 +500,8 @@ test("apps-script/Code.gs: write lock, dedup, cached read path, rate limit, row 
   const rPostRead = post({ token, name: "", scores: [] });
   assert.equal(lockCalls, locksBefore, "Cached reads must not acquire script lock");
   assert.equal(sheetReads, readsBefore, "Cached reads must not touch SpreadsheetApp");
-  assert.equal(rGet.items[0].name, "Merlin");
-  assert.equal(rPostRead.me.rank, 1);
+  assert.equal(rGet.items[0].name, "Steady");
+  assert.equal(rPostRead.me.rank, 2);
 
   // Rate limit check (> 12 writes in 60s window)
   const spamToken = hex32(999);
@@ -592,6 +601,25 @@ test("removeSavedColor deletes from a specific palette or completely across book
   assert.equal(rAll.customs.length, 1);
   assert.equal(pals[0].hexes.length, 1);
   assert.equal(rAll.book[0].hex, "#16bfa3");
+
+  // Batch delete multiple colors at once (and delete-all)
+  const book2 = [{ hex: "#aa1122" }, { hex: "#bb2233" }, { hex: "#cc3344" }];
+  const customs2 = [{ hex: "#aa1122" }, { hex: "#bb2233" }, { hex: "#cc3344" }];
+  const pals2 = [{ id: "fav", name: "Yêu thích", hexes: ["#aa1122", "#cc3344"] }];
+  const rBatch = CM.removeSavedColors({ hexes: ["#AA1122", "#CC3344"], palId: "all", book: book2, customs: customs2, pals: pals2 });
+  assert.equal(rBatch.removed, 2);
+  assert.deepEqual(rBatch.book.map((x) => x.hex), ["#bb2233"]);
+  assert.deepEqual(rBatch.customs.map((x) => x.hex), ["#bb2233"]);
+  assert.equal(pals2[0].hexes.length, 0);
+});
+
+test("bayesianScore rewards high-volume consistent players and penalizes low-accuracy spam", () => {
+  const s3 = CM.bayesianScore(98.0, 3);
+  const s56 = CM.bayesianScore(96.2, 56);
+  const sSpam = CM.bayesianScore(40.0, 100);
+  assert.ok(s56 > s3, `Expected 56 rounds @ 96.2% (${s56.toFixed(2)}) > 3 rounds @ 98% (${s3.toFixed(2)})`);
+  assert.ok(s3 > sSpam, `Expected 3 rounds @ 98% (${s3.toFixed(2)}) > 100 spam rounds @ 40% (${sSpam.toFixed(2)})`);
+  assert.equal(CM.bayesianScore(90, 0), null);
 });
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed\n`);

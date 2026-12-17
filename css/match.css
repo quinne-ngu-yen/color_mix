@@ -6,7 +6,7 @@
   color: var(--ink); background: var(--paper); box-shadow: 0 12px 60px #32261c26;
 }
 #rankDialog {
-  width: min(540px, calc(100vw - 28px));
+  width: min(580px, calc(100vw - 28px));
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -63,9 +63,10 @@
 }
 #rankList td { box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.05); }
 #rankList tbody tr:last-child td { box-shadow: none; }
-#rankList :is(td,th):nth-child(1) { min-width: 64px; }
-#rankList :is(td,th):nth-child(2) { max-width: 210px; overflow: hidden; text-overflow: ellipsis; }
+#rankList :is(td,th):nth-child(1) { min-width: 58px; }
+#rankList :is(td,th):nth-child(2) { max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
 #rankList :is(td,th):nth-child(n+3) { text-align: end; }
+#rankList td.rkScore { font-weight: 800; color: var(--ink-strong); }
 #rankList :is(td,th):last-child { padding-right: 14px; }
 #rankList th button { font:inherit; color:inherit; background:none; border:0; padding:4px 0; text-align:inherit; cursor:pointer; }
 #rankList th button::after { content:" ↕"; }

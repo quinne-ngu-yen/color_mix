@@ -32,7 +32,7 @@
     saveHandedness,
     loadPalettes,
     buildKeepMask,
-    removeSavedColor,
+    removeSavedColors,
     buildChallengeUrl,
     createPaintField,
     createRenderer,
@@ -49,6 +49,7 @@
     createCopyHex,
     bindCopyDelegation,
     createGlossController,
+    createBulkDeleteController,
     createPhotoPicker
   } = CM;
 
@@ -74,6 +75,10 @@
     const sortEl = document.getElementById("cSort");
     const palChipsEl = document.getElementById("palChips");
     const seasonChipsEl = document.getElementById("custSeasonChips");
+    const custBulkBar = document.createElement("div");
+    custBulkBar.className = "bulkBar custBulk";
+    custBulkBar.hidden = true;
+    customGridEl.parentNode.insertBefore(custBulkBar, customGridEl);
     const chosenEl = document.getElementById("selChosen");
     const clearBtn = document.getElementById("clearBtn");
     const randBtn = document.getElementById("randBtn");
@@ -83,6 +88,13 @@
     let custShow = CONFIG.pageSize;
     let custSeason = "all";
     let custSeasonCounts = {};
+    const custBulk = createBulkDeleteController({
+      getLang: getLang2,
+      audio: audio2,
+      onDeleteMany: onDeleteColor ? (hexes) => onDeleteColor({ hexes, palId: state2.palSel }) : null,
+      onRender: () => buildJars()
+    });
+    custBulkBar.addEventListener("click", custBulk.handleBarClick);
     const tempPaintIndex = {};
     const extraPaintIndex = {};
     function getExtraPaint(hex) {
@@ -193,6 +205,8 @@
       customTitleEl.textContent = "🎨 " + t2("myColors");
       customGridEl.innerHTML = "";
       if (!state2.customIdx.length) {
+        custBulk.reset();
+        custBulkBar.hidden = true;
         customGridEl.innerHTML = `<div class="empty">${t2("myEmpty")}</div>`;
       } else {
         if (state2.palSel !== "all" && !state2.pals.some((p) => p.id === state2.palSel)) {
@@ -220,16 +234,33 @@
         if (!list.length) {
           customGridEl.innerHTML = `<div class="empty">${t2("palEmpty")}</div>`;
         }
+        custBulk.syncBar(custBulkBar, list.map((pi) => state2.paints[pi].hex));
+        const picking = custBulk.isActive();
+        customGridEl.classList.toggle("bulkPick", picking);
         const delLabel = getLang2() === "vi" ? "Xóa màu" : "Delete color";
         list.slice(0, custShow).forEach((pi) => {
-          const j = createJarEl(pi, onJarClick);
-          j.appendChild(paletteSheet2.tagEl(state2.paints[pi].hex));
-          if (onDeleteColor) {
+          const hx = state2.paints[pi].hex;
+          const j = createJarEl(pi, (idx, btn) => {
+            if (custBulk.isActive()) {
+              custBulk.toggleHex(hx);
+              return;
+            }
+            onJarClick(idx, btn);
+          });
+          j.appendChild(paletteSheet2.tagEl(hx));
+          if (picking) {
+            const checked = custBulk.has(hx);
+            if (checked) j.classList.add("delSel");
+            const chk = document.createElement("span");
+            chk.className = "pickChk" + (checked ? " on" : "");
+            chk.textContent = checked ? "✓" : "";
+            j.appendChild(chk);
+          } else if (onDeleteColor) {
             const del = document.createElement("span");
             del.className = "delSw";
             del.setAttribute("role", "button");
             del.tabIndex = 0;
-            del.dataset.delHex = lc(state2.paints[pi].hex);
+            del.dataset.delHex = lc(hx);
             del.setAttribute("aria-label", delLabel);
             del.title = delLabel;
             del.textContent = "×";
@@ -1172,16 +1203,17 @@
       if (swatchBook.isOpen()) swatchBook.show();
     }
   });
-  function deleteSavedColor({ hex, palId }) {
-    const res = removeSavedColor({ hex, palId, book: state.book, customs, pals: state.pals });
+  function deleteSavedColor({ hex, hexes, palId }) {
+    const list = hexes && hexes.length ? hexes : hex ? [hex] : [];
+    const res = removeSavedColors({ hexes: list, palId, book: state.book, customs, pals: state.pals });
     if (!res.removed) return;
-    const h = lc(hex);
+    const targetSet = new Set(list.map((x) => lc(x)));
     if (res.scope === "all") {
       state.book = res.book;
       customs = res.customs;
       for (let i = customIdx.length - 1; i >= 0; i--) {
         const pi = customIdx[i];
-        if (state.paints[pi] && lc(state.paints[pi].hex) === h) {
+        if (state.paints[pi] && targetSet.has(lc(state.paints[pi].hex))) {
           customIdx.splice(i, 1);
           delete state.sel[pi];
           state.selOrder = state.selOrder.filter((x) => x !== pi);
@@ -1190,11 +1222,17 @@
       store.set("cm_free_book", state.book);
       store.set("cm_custom", customs);
       store.set("cm_pals", state.pals);
-      showToast(lang === "vi" ? `Đã xóa màu ${hex.toUpperCase()}` : `Deleted ${hex.toUpperCase()}`);
+      const msg = list.length === 1
+        ? (lang === "vi" ? `Đã xóa màu ${list[0].toUpperCase()}` : `Deleted ${list[0].toUpperCase()}`)
+        : (lang === "vi" ? `Đã xóa ${res.removed} màu` : `Deleted ${res.removed} colors`);
+      showToast(msg);
     } else {
       store.set("cm_pals", state.pals);
       const palTitle = res.palId === "fav" ? t("favName") : res.palName;
-      showToast(lang === "vi" ? `Đã gỡ ${hex.toUpperCase()} khỏi ${palTitle}` : `Removed ${hex.toUpperCase()} from ${palTitle}`);
+      const msg = list.length === 1
+        ? (lang === "vi" ? `Đã gỡ ${list[0].toUpperCase()} khỏi ${palTitle}` : `Removed ${list[0].toUpperCase()} from ${palTitle}`)
+        : (lang === "vi" ? `Đã gỡ ${res.removed} màu khỏi ${palTitle}` : `Removed ${res.removed} colors from ${palTitle}`);
+      showToast(msg);
     }
     audio.stickyClick(0.3);
     pickerScreen.buildJars();

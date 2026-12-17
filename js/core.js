@@ -242,31 +242,36 @@
       (item, idx) => idx < CONFIG.swatchBookLimit || protectedHexes.has(lc(item.hex))
     );
   }
-  function removeSavedColor({ hex, palId = "all", book = [], customs = [], pals = [] } = {}) {
-    const h = lc(hex);
-    if (!h) return { scope: "none", removed: false, book, customs };
+  function removeSavedColors({ hexes = [], palId = "all", book = [], customs = [], pals = [] } = {}) {
+    const targets = new Set((Array.isArray(hexes) ? hexes : []).map((x) => lc(x)).filter(Boolean));
+    if (!targets.size) return { scope: "none", removed: 0, book, customs };
     if (palId && palId !== "all") {
       const pal = pals.find((p) => p.id === palId);
-      if (!pal || !Array.isArray(pal.hexes)) return { scope: "palette", removed: false, book, customs };
+      if (!pal || !Array.isArray(pal.hexes)) return { scope: "palette", removed: 0, book, customs };
       const before = pal.hexes.length;
-      pal.hexes = pal.hexes.filter((x) => lc(x) !== h);
-      return { scope: "palette", palId: pal.id, palName: pal.name, removed: pal.hexes.length < before, book, customs };
+      pal.hexes = pal.hexes.filter((x) => !targets.has(lc(x)));
+      return { scope: "palette", palId: pal.id, palName: pal.name, removed: before - pal.hexes.length, book, customs };
     }
-    const nextBook = book.filter((b) => lc(b.hex) !== h);
-    const nextCustoms = customs.filter((c) => lc(c.hex) !== h);
-    let removedFromPal = false;
+    const nextBook = book.filter((b) => !targets.has(lc(b.hex)));
+    const nextCustoms = customs.filter((c) => !targets.has(lc(c.hex)));
+    let palRemoved = 0;
     for (const p of pals) {
       if (!Array.isArray(p.hexes)) continue;
       const before = p.hexes.length;
-      p.hexes = p.hexes.filter((x) => lc(x) !== h);
-      if (p.hexes.length < before) removedFromPal = true;
+      p.hexes = p.hexes.filter((x) => !targets.has(lc(x)));
+      palRemoved += before - p.hexes.length;
     }
+    const removed = Math.max(book.length - nextBook.length, customs.length - nextCustoms.length, palRemoved > 0 ? 1 : 0);
     return {
       scope: "all",
-      removed: nextBook.length < book.length || nextCustoms.length < customs.length || removedFromPal,
+      removed,
       book: nextBook,
       customs: nextCustoms
     };
+  }
+  function removeSavedColor({ hex, palId = "all", book = [], customs = [], pals = [] } = {}) {
+    const res = removeSavedColors({ hexes: hex ? [hex] : [], palId, book, customs, pals });
+    return { ...res, removed: res.removed > 0 };
   }
   function findNearestRecipe(targetRgb, paints, maxDrops = 4) {
     if (!Array.isArray(targetRgb) || !Array.isArray(paints) || !paints.length) return null;
@@ -409,6 +414,7 @@
     saveHandedness,
     loadPalettes,
     buildKeepMask,
+    removeSavedColors,
     removeSavedColor,
     findNearestRecipe,
     b64uEncode,

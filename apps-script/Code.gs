@@ -1,10 +1,16 @@
 // Run once from Extensions > Apps Script in the destination spreadsheet.
 const TAB = 'MatchScores';
 const HEADERS = ['Time', 'Player', 'Name', 'Score ID', 'Percent'];
-const CACHE_KEY = 'ranking_v1';
+const CACHE_KEY = 'ranking_v2';
 const CACHE_TTL = 45; // seconds
 const MAX_ROWS = 20000;
 const MAX_WRITES_PER_MIN = 12;
+const BAYES_PRIOR_ROUNDS = 10;
+const BAYES_PRIOR_AVG = 85;
+
+function bayesScore(total, count) {
+  return (total + BAYES_PRIOR_ROUNDS * BAYES_PRIOR_AVG) / (count + BAYES_PRIOR_ROUNDS);
+}
 
 function setupRanking() {
   const book = SpreadsheetApp.getActiveSpreadsheet();
@@ -27,7 +33,7 @@ function hashToken(token) {
 }
 
 function formatRanking(ranked, mine, ack) {
-  const toItem = (p, i) => ({ rank: i + 1, name: p.n, avg: p.a, rounds: p.r, me: p.k === mine });
+  const toItem = (p, i) => ({ rank: i + 1, name: p.n, score: p.s, avg: p.a, rounds: p.r, me: p.k === mine });
   const items = ranked.slice(0, 50).map(toItem);
   const meIdx = mine ? ranked.findIndex(p => p.k === mine) : -1;
   const me = meIdx >= 0 ? toItem(ranked[meIdx], meIdx) : null;
@@ -140,8 +146,8 @@ function serveRanking(data) {
     }
     const ranked = Array.from(players.entries())
       .filter(([, p]) => p.count >= 3)
-      .sort(([a, p], [b, q]) => q.total / q.count - p.total / p.count || q.count - p.count || a.localeCompare(b))
-      .map(([k, p]) => ({ k, n: p.name, a: p.total / p.count, r: p.count }));
+      .map(([k, p]) => ({ k, n: p.name, s: bayesScore(p.total, p.count), a: p.total / p.count, r: p.count }))
+      .sort((p, q) => q.s - p.s || q.a - p.a || q.r - p.r || p.k.localeCompare(q.k));
     cacheRanking(cache, ranked);
     return rankingReply(formatRanking(ranked, mine, data ? data.scores.map(s => s.id) : []));
   } catch (err) {

@@ -1125,6 +1125,12 @@
     };
   }
 
+  const BAYES_PRIOR_ROUNDS = 10;
+  const BAYES_PRIOR_AVG = 85;
+  function bayesianScore(avg, rounds) {
+    if (!Number.isFinite(avg) || !Number.isFinite(rounds) || rounds <= 0) return null;
+    return (avg * rounds + BAYES_PRIOR_ROUNDS * BAYES_PRIOR_AVG) / (rounds + BAYES_PRIOR_ROUNDS);
+  }
   const id = (key) => document.getElementById(key);
   const freshId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
   function wireDialog(dialog) {
@@ -1143,7 +1149,7 @@
       token = freshId();
       store.set("cm_match_player_token", token);
     }
-    let sortKey = "avg";
+    let sortKey = "score";
     let descending = true;
     let board = null, unavailable = false;
     const online = location.protocol !== "file:";
@@ -1168,8 +1174,14 @@
     };
     function drawBoard() {
       const p = player();
-      const [setNameLabel, needNameHint] = namePrompts[getLang2()] || namePrompts.en;
+      const lang = getLang2();
+      const [setNameLabel, needNameHint] = namePrompts[lang] || namePrompts.en;
       const avg = p.n ? (p.sum / p.n).toFixed(1) + "%" : "—";
+      const myScore = p.n >= 3 ? bayesianScore(p.sum / p.n, p.n) : null;
+      const scoreLabels = {vi:"Điểm", en:"Score", ja:"スコア", zh:"评分", zht:"評分",
+        ko:"점수", es:"Puntos", pt:"Pontos", fr:"Score", de:"Punkte",
+        it:"Punti", ru:"Баллы", id:"Skor", th:"คะแนน", tr:"Puan"};
+      const scoreLabel = scoreLabels[lang] || scoreLabels.en;
       const progress = !p.name && p.n > 0
         ? needNameHint
         : p.n < 3
@@ -1177,12 +1189,13 @@
           : (board == null ? void 0 : board.me)
             ? t2(16) + " #" + board.me.rank
             : "";
-      const roundsLabels = {vi:"Số vòng chơi", en:"Rounds played", ja:"プレイ回数", zh:"游戏轮数", zht:"遊戲輪數",
-        ko:"플레이 횟수", es:"Rondas jugadas", pt:"Rodadas jogadas", fr:"Manches jouées", de:"Gespielte Runden",
-        it:"Turni giocati", ru:"Сыграно раундов", id:"Ronde dimainkan", th:"จำนวนรอบ", tr:"Oynanan tur"};
-      const roundsLabel = roundsLabels[getLang2()] || roundsLabels.en;
-      const avgLabel = getLang2() === "vi" ? "Tỉ lệ trung bình" : t2(7);
-      id("rankStats").textContent = [avgLabel + " " + avg, roundsLabel + " " + p.n, progress].filter(Boolean).join(" · ");
+      const roundsLabels = {vi:"Số vòng", en:"Rounds", ja:"回数", zh:"轮数", zht:"輪數",
+        ko:"횟수", es:"Rondas", pt:"Rodadas", fr:"Manches", de:"Runden",
+        it:"Turni", ru:"Раунды", id:"Ronde", th:"รอบ", tr:"Tur"};
+      const roundsLabel = roundsLabels[lang] || roundsLabels.en;
+      const avgLabel = lang === "vi" ? "Tỉ lệ TB" : t2(7);
+      const scorePart = myScore != null ? scoreLabel + " " + myScore.toFixed(1) : "";
+      id("rankStats").textContent = [scorePart, avgLabel + " " + avg, roundsLabel + " " + p.n, progress].filter(Boolean).join(" · ");
       id("renamePlayer").textContent = p.name ? t2(13) : setNameLabel;
       const list = id("rankList");
       const focusedKey = document.activeElement?.dataset?.rankSort;
@@ -1191,8 +1204,12 @@
         list.textContent = !online || unavailable ? t2(15) : !board ? "…" : t2(9);
         return;
       }
-      const entries = [...board.items];
-      if (board.me && !entries.some((e) => e.me)) entries.push(board.me);
+      const withScore = (e) => ({
+        ...e,
+        score: Number.isFinite(e.score) ? e.score : bayesianScore(e.avg, e.rounds)
+      });
+      const entries = board.items.map(withScore);
+      if (board.me && !entries.some((e) => e.me)) entries.push(withScore(board.me));
       entries.sort((a, b) => {
         const aValid = Number.isFinite(a[sortKey]);
         const bValid = Number.isFinite(b[sortKey]);
@@ -1202,7 +1219,7 @@
       });
       const table = document.createElement("table");
       const header = table.createTHead().insertRow();
-      for (const [label, key] of [[t2(16)], [t2(10)], [avgLabel, "avg"], [roundsLabel, "rounds"]]) {
+      for (const [label, key] of [[t2(16)], [t2(10)], [scoreLabel, "score"], [avgLabel, "avg"], [roundsLabel, "rounds"]]) {
         const th = document.createElement("th");
         th.scope = "col";
         if (key) {
@@ -1210,6 +1227,11 @@
           button.type = "button";
           button.dataset.rankSort = key;
           button.textContent = label;
+          if (key === "score") {
+            button.title = lang === "vi"
+              ? "Điểm tin cậy = (Tổng % + 10×85) / (Số vòng + 10)"
+              : "Confidence score = (Total % + 10×85) / (Rounds + 10)";
+          }
           if (key === sortKey) th.setAttribute("aria-sort", descending ? "descending" : "ascending");
           button.onclick = () => {
             descending = key === sortKey ? !descending : true;
@@ -1228,6 +1250,9 @@
         if (entry.me) row.className = "self";
         row.insertCell().textContent = ["🥇", "🥈", "🥉"][entry.rank - 1] || "#" + entry.rank;
         row.insertCell().textContent = entry.name + (entry.me ? " · " + t2(14) : "");
+        const scoreCell = row.insertCell();
+        scoreCell.className = "rkScore";
+        scoreCell.textContent = Number.isFinite(entry.score) ? entry.score.toFixed(1) : "—";
         row.insertCell().textContent = entry.avg.toFixed(1) + "%";
         row.insertCell().textContent = Number.isInteger(entry.rounds) ? entry.rounds : "—";
       }
@@ -1935,6 +1960,7 @@
     decodeChallenge,
     createShareChallengeModal,
     createCustomHexModal,
+    bayesianScore,
     wireDialog,
     createRanking,
     runTossHalf,
