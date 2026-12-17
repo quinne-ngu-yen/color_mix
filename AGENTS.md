@@ -364,6 +364,6 @@ Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hi�
 - Chỉ đưa thay đổi BXH lên main. Kiểm tra trên Pages bằng một lượt Match thường, chấm lại cùng màu đích rồi đối chiếu số vòng và tổng điểm.
 - Đã kiểm tra bản a3570db trên Pages bằng Brave. Lần đầu 2%, sửa màu chấm lại 57%, tải lại chấm 24%, rồi chấm từ tab mở sẵn. Cả ba lần chấm lại giữ tổng 2 điểm / 1 vòng, đã xác nhận trong Players. Bản xuất bản vượt qua 14/14 kiểm thử.
 
-**2026-12-18 02:13 UTC+7 · Codex · Đang làm · Xuất bản favicon ba dao**
+**2026-12-18 02:13 UTC+7 · Codex · Đã xong · Xuất bản favicon ba dao**
 
-- Push biểu tượng và liên kết từ các trang HTML, kiểm tra riêng index và Match trên GitHub Pages.
+- Đã push aaca79e. Trên Pages, index.html và match.html cùng trả favicon.ico đúng SHA-256 của file đã push. Brave đã lưu bitmap favicon 32 px cho từng trang.
