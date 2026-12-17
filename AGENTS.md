@@ -359,6 +359,7 @@ Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hi�
 - Đã thêm Players, đối soát khi setup, điểm kiểm tra sau mỗi lô và quay vòng tab lịch sử ở ngưỡng 20.000. Giữ cách tính của bản cũ với lịch sử thực tế thiếu tiêu đề: dòng đầu vẫn lưu nguyên và mã lượt được giữ để chống trùng.
 - Kiểm tra: 14/14 test đạt, gồm gửi lại sau khi ghi dở và nhận diện mã trong kho lưu trữ. Đã triển khai phiên bản 5 trên URL /exec hiện tại. Lần đối soát trực tiếp lúc 01:46 xác nhận 1.505 người chơi khớp với 9.685 dòng lịch sử. API trả đủ 50 hạng.
 
-**2026-12-18 · Codex · Đang làm · Xuất bản chống trùng và thử chấm lại trên Pages**
+**2026-12-18 01:49 UTC+7 · Codex · Đã xong · Xuất bản chống trùng và thử chấm lại trên Pages**
 
 - Chỉ đưa thay đổi BXH lên main. Kiểm tra trên Pages bằng một lượt Match thường, chấm lại cùng màu đích rồi đối chiếu số vòng và tổng điểm.
+- Đã kiểm tra bản a3570db trên Pages bằng Brave. Lần đầu 2%, sửa màu chấm lại 57%, tải lại chấm 24%, rồi chấm từ tab mở sẵn. Cả ba lần chấm lại giữ tổng 2 điểm / 1 vòng, đã xác nhận trong Players. Bản xuất bản vượt qua 14/14 kiểm thử.
