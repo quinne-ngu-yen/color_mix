@@ -313,3 +313,13 @@ Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hi�
   - `node test.js`: **13 passed, 0 failed**.
   - Brave headless trên `file://index.html` và `file://match.html`: **0 lỗi console**, `cm-loading` gỡ sạch, dựng đủ 9 lọ sơn.
 - Bàn giao — Đã hoàn tất. Lưu ý cho các đợt push sau: khi sửa JS/CSS, tăng chuỗi `?v=...` trong cả `index.html` và `match.html` để tránh lệch cache trình duyệt trên GitHub Pages.
+
+**2026-12-18 00:55 UTC+7 · Antigravity · Đã xong · Sửa triệt để lỗi cắt nửa dòng/số ở Bảng xếp hạng trên máy tính**
+
+- Phạm vi và thay đổi thực tế —
+  - [css/match.css](./css/match.css): chuẩn hóa chiều cao cố định mỗi hàng (`--rk-row: 38px`), đặt `max-height` khớp chính xác bội số nguyên hàng theo chiều cao màn hình (`11 / 9 / 7` hàng `+ 2px` viền), thêm `scroll-snap-type: y proximity` + `scroll-padding`, mở rộng `#rankDialog` lên `540px` và cột hạng `min-width: 64px`, ghim cố định cả hàng tiêu đề `thead th` lẫn dòng người chơi (`tr.self td`, `position: sticky; top: var(--rk-row); bottom: 0`) để không bao giờ bị cắt nửa số ở mép trên/dưới.
+  - [index.html](./index.html) & [match.html](./match.html): tăng `?v=20261218b` để phá cache CSS trên GitHub Pages.
+- Kiểm tra —
+  - `node test.js`: **13 passed, 0 failed**.
+  - Chụp ảnh trực tiếp `#rankDialog` bằng Brave headless (`900×820`) với 16 dòng mẫu gồm `#681 Nam · Bạn 71.0% 3`: xác nhận hàng tiêu đề và dòng `#681` hiển thị trọn vẹn, không cắt nửa số, không bị thanh cuộn che.
+- Bàn giao — Đã hoàn tất. Đã push lên `origin/main`.

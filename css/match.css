@@ -6,7 +6,7 @@
   color: var(--ink); background: var(--paper); box-shadow: 0 12px 60px #32261c26;
 }
 #rankDialog {
-  width: min(500px, calc(100vw - 28px));
+  width: min(540px, calc(100vw - 28px));
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -25,37 +25,67 @@
 #hexPalette { display: flex; gap: 5px; margin-top: 10px; }
 #hexPalette i { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); }
 #rankList {
+  --rk-row: 38px;
   flex: 1 1 auto;
   min-height: 0;
-  max-height: min(54dvh, 420px);
+  max-height: calc(var(--rk-row) * 11 + 2px);
   overflow-y: auto;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
+  scroll-padding-top: var(--rk-row);
+  scroll-padding-bottom: var(--rk-row);
+  scroll-snap-type: y proximity;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--paper);
 }
+@media (max-height: 780px) {
+  #rankList { max-height: calc(var(--rk-row) * 9 + 2px); }
+}
+@media (max-height: 640px) {
+  #rankList { max-height: calc(var(--rk-row) * 7 + 2px); }
+}
 #rankList table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
-#rankList th, #rankList td { padding: 8px 10px; text-align: start; overflow-wrap: anywhere; }
-#rankList th {
-  position: sticky; top: 0; z-index: 2;
-  font-size: 12px; background: var(--surface);
-  border-bottom: 1px solid var(--line);
+#rankList thead tr, #rankList tbody tr { height: var(--rk-row); }
+#rankList tbody tr { scroll-snap-align: start; }
+#rankList th, #rankList td {
+  height: var(--rk-row);
+  padding: 0 10px;
+  line-height: 1.25;
+  vertical-align: middle;
+  text-align: start;
   white-space: nowrap;
 }
-#rankList td { border-bottom: 1px solid rgba(0, 0, 0, 0.05); }
-#rankList tbody tr:last-child td { border-bottom: 0; }
-#rankList :is(td,th):nth-child(1) { width: 52px; white-space: nowrap; }
-#rankList :is(td,th):nth-child(n+3) { text-align: end; white-space: nowrap; }
+#rankList th {
+  position: sticky; top: 0; z-index: 3;
+  font-size: 12px; background: var(--surface);
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+#rankList td { box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.05); }
+#rankList tbody tr:last-child td { box-shadow: none; }
+#rankList :is(td,th):nth-child(1) { min-width: 64px; }
+#rankList :is(td,th):nth-child(2) { max-width: 210px; overflow: hidden; text-overflow: ellipsis; }
+#rankList :is(td,th):nth-child(n+3) { text-align: end; }
 #rankList :is(td,th):last-child { padding-right: 14px; }
 #rankList th button { font:inherit; color:inherit; background:none; border:0; padding:4px 0; text-align:inherit; cursor:pointer; }
 #rankList th button::after { content:" ↕"; }
 #rankList th[aria-sort="ascending"] button::after { content:" ↑"; }
 #rankList th[aria-sort="descending"] button::after { content:" ↓"; }
-#rankList tr.self td { background:var(--accent-top); }
+#rankList tr.self td {
+  position: sticky;
+  top: var(--rk-row);
+  bottom: 0;
+  z-index: 2;
+  background: var(--accent-top);
+  font-weight: 700;
+  box-shadow: inset 0 1px 0 var(--line), inset 0 -1px 0 var(--line);
+}
 @media (max-width: 440px) {
-  #rankList th, #rankList td { padding: 7px 6px; font-size: 13px; }
+  #rankList { --rk-row: 36px; }
+  #rankList th, #rankList td { padding: 0 6px; font-size: 13px; }
   #rankList th { font-size: 11px; white-space: normal; }
+  #rankList :is(td,th):nth-child(1) { min-width: 48px; }
+  #rankList :is(td,th):nth-child(2) { max-width: 120px; }
   #rankList :is(td,th):last-child { padding-right: 8px; }
 }
 #matchTools { align-items: center; flex-wrap: wrap; }
