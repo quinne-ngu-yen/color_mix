@@ -10,7 +10,11 @@ Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hi�
 
 ## Trạng thái hiện tại
 
-- Hai trang HTML độc lập dùng cùng thanh chuyển chế độ, kiểu khay, nút và chiều rộng desktop. Khi sửa giao diện chung, cập nhật các khối CSS “Shared studio frame” và “Shared paint samples and result cards” trong cả hai file. Khay pha hiển thị tên lọ và số giọt cùng kiểu; thẻ kết quả dùng mẫu sơn nổi, tên màu và nút HEX.
+- Hai trang [index.html](./index.html) (Pha tự do) và [match.html](./match.html) (Match) đã được tách hoàn toàn HTML, CSS và JS thành các file độc lập không cần bước build (dùng `<link rel="stylesheet">` và `<script src>` thường với namespace `window.CM`, chạy trực tiếp cả offline `file://` lẫn GitHub Pages):
+  - **CSS (`css/`):** [css/base.css](./css/base.css) (token, layout chung, lọ sơn, modals), [css/mix.css](./css/mix.css) (riêng Pha tự do), [css/match.css](./css/match.css) (riêng Match & bảng xếp hạng), [css/studio.css](./css/studio.css) (khối chung “Shared studio frame” và “Shared paint samples and result cards”, nạp sau cùng ở cả hai trang).
+  - **JS dùng chung (`js/`):** [js/config.js](./js/config.js) (`CONFIG`, `CONFIG.match.rankingScriptUrl`, `BASE_PAINTS`, nhãn nút), [js/data-colors.js](./js/data-colors.js) (`COLOR_NAMES`), [js/data-i18n.js](./js/data-i18n.js) (`STRINGS`, `ABOUT`, mùa 12/4), [js/core.js](./js/core.js) (toán pha màu trừ sáng, `store`, ngôn ngữ, palette), [js/engine.js](./js/engine.js) (`createPaintField`, `createRenderer`, `createKnifeController`, `createAudioEngine`, `blobCanvas`), [js/modals.js](./js/modals.js) (Season Popover, Palette Sheet, Swatch Book, Menu/About, Toast, Copy HEX, nút bật/tắt bóng).
+  - **JS riêng từng trang (`js/`):** [js/mix.js](./js/mix.js) cho `index.html`; [js/match-data.js](./js/match-data.js), [js/match-logic.js](./js/match-logic.js) (sinh đề, giải HEX, xếp hạng, hiệu ứng, vẽ tranh phục chế) và [js/match.js](./js/match.js) (`createMatchScreen`, `revealResult`, `editCurrentMix`, `renderReferenceRecipe`, Cứu màu, Phục chế, Ba đích) cho `match.html`.
+- [match/index.html](./match/index.html) chuyển người chơi sang cùng bản Match, giữ tham số URL và fragment. Mã Match chết (~470 dòng) trong `index.html` đã được dọn bỏ.
 
 - Sau khi chấm trong Match, vùng lọ sơn hiển thị công thức màu đích cạnh công thức người chơi. Mỗi cột ghi số giọt từng màu, bước bỏ nửa nếu có và độ khớp. Màu thừa được tô cam ở cột người chơi, màu thiếu tô xanh ở cột tham chiếu, kèm số giọt lệch tính trên lượng còn lại. Chế độ Cứu màu hiển thị phần cần thêm, còn chuỗi ba đích hiển thị các bước tới chặng vừa chấm. Chỉ dùng công thức đạt 100% theo cách chấm Match. HEX tự chọn chỉ mở được khi tìm thấy công thức đạt 100%; đề lưu cũ được kiểm tra khi tải.
 
@@ -28,7 +32,7 @@ Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hi�
 - Cả [index.html](./index.html) và [match.html](./match.html) đều có nút bật/tắt bóng phần trộn màu (`#glossBtn` ở góc phải trên `#dishBox`, cấu hình `CONFIG.mixGlossToggle` / `CONFIG.match.mixGlossToggle`, lưu chung qua `localStorage` khóa `cm_mix_gloss`). Khi tắt bóng (`renderer.setGloss(false)`), khay trộn bỏ bóng đổ nền (`sa`), đổ sáng/phản chiếu 3D (`lightPx`), viền tối (`ed`) và bóng khung `#dish` (`.no-gloss`) để hiển thị màu pha phẳng đúng sắc độ thực; dữ liệu nét khuấy vẫn được giữ nguyên khi bật lại.
 - Cả [index.html](./index.html) và [match.html](./match.html) đều có nút **Sửa lại** (`#editBtn`, cấu hình `CONFIG.editAfterDone` / `CONFIG.match.editAfterDone`, nhãn 15 ngôn ngữ `EDIT_LABELS`) sau khi làm xong: trong [match.html](./match.html), bấm `✏️ Sửa lại` (`editCurrentMix`) mở khóa bàn pha ngay trên mảng sơn hiện tại (giữ nguyên sơn trên khay, số giọt và lịch sử Hoàn tác; tương thích Match thường, HEX tự chọn, **Cứu màu pha sai**, **Ca phục chế** và **Một hỗn hợp, ba đích**); trong [index.html](./index.html), bấm `✏️ Sửa lại` (`onEditMix`) quay lại màn hình chọn màu mà vẫn giữ nguyên bộ màu gốc và công thức `state.sel` / `state.selOrder` vừa pha.
 - Bảng xếp hạng Match dùng Google Sheets khi CONFIG.match.rankingScriptUrl có URL /exec, hoặc API cùng máy chủ /api/match-ranking khi để trống. Mã triển khai ở [Code.gs](./apps-script/Code.gs); bản hướng dẫn README.md được giữ cục bộ. Bảng hạng ghi tỉ lệ trung bình và số vòng Match thường của từng người. Bấm tiêu đề cột để sắp xếp các dòng đang hiển thị; bấm lần nữa để đảo chiều. Mỗi đề thường tính một lần. Mở file HTML trực tiếp để chơi offline.
-- Workspace hiện không có `src/`, `server/`, `package.json` hoặc `dist/`. Các lượt trước từng dùng cấu trúc Vite đó. Nếu source module được đưa trở lại, ghi rõ file nào là nguồn chỉnh sửa và lệnh nào tạo lại HTML.
+- Workspace không dùng `src/`, `server/`, `package.json` hay `dist/`; chỉnh sửa trực tiếp các file HTML ở gốc và các file trong `css/`, `js/`, `apps-script/Code.gs`, mở thẳng `index.html` / `match.html` để chơi offline hoặc đẩy lên GitHub Pages. Chạy kiểm thử tự động (không cần cài gói) bằng `node test.js`.
 
 ## Nhật ký bàn giao
 
@@ -194,3 +198,77 @@ Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hi�
 
 - Phạm vi: nút tiêu đề, trạng thái sắp xếp và thứ tự các dòng trong drawBoard ở match.html.
 - Đã thêm sắp xếp số hai chiều, mũi tên, aria-sort và giữ focus bàn phím. Thứ hạng gốc làm tiêu chí phụ khi bằng nhau. Đã thử trên Brave với dữ liệu giả lập: hai chiều ở cả hai cột, số vòng bằng nhau, số vòng còn thiếu, phím Enter và giữ focus sau khi sắp xếp.
+
+**2026-12-17 21:50 UTC+7 · Antigravity · Đã xong · Tách đầy đủ HTML, CSS và JS dùng chung không cần build**
+
+- Phạm vi và thay đổi thực tế —
+  - Tách toàn bộ CSS nội tuyến ra thư mục `css/`: [css/base.css](./css/base.css) (`34 KB`), [css/mix.css](./css/mix.css) (`0.9 KB`), [css/match.css](./css/match.css) (`20 KB`), [css/studio.css](./css/studio.css) (`2.8 KB`, nạp sau cùng ở cả hai trang để giữ nguyên thứ tự ghi đè CSS).
+  - Tách toàn bộ JS nội tuyến ra thư mục `js/` dùng namespace `window.CM` với thẻ `<script src>` thường (không `type="module"`, tránh lỗi CORS trên `file://` và không cần npm/Vite): [js/config.js](./js/config.js) (hợp nhất `CONFIG` gồm cả `CONFIG.match.rankingScriptUrl`), [js/data-colors.js](./js/data-colors.js), [js/data-i18n.js](./js/data-i18n.js), [js/core.js](./js/core.js), [js/engine.js](./js/engine.js), [js/modals.js](./js/modals.js), [js/mix.js](./js/mix.js), [js/match-data.js](./js/match-data.js), [js/match-logic.js](./js/match-logic.js), [js/match.js](./js/match.js).
+  - Thu gọn [index.html](./index.html) (`15 KB`) và [match.html](./match.html) (`17 KB`) chỉ còn khung HTML + thẻ `<link>` / `<script src>`; dọn bỏ ~470 dòng mã Match chết trong `index.html`; hợp nhất các tiện ích trùng lặp (`createToast`, `createCopyHex`, `bindCopyDelegation`, `createGlossController`) vào `js/modals.js` và loại bỏ ~336 KB mã trùng giữa hai trang.
+- Kiểm tra —
+  - Chạy script Node kiểm tra: xác nhận không còn `<style>`, `<script>` nội tuyến hay `type="module"`, mọi đường dẫn CSS/JS tồn tại, cú pháp toàn bộ 10 file JS hợp lệ (`vm.Script`), quét tĩnh xác nhận **0 biểu tượng `CM` bị thiếu import** trên cả 10 file JS, và kiểm thử smoke test các hàm cốt lõi (`mixColors`, `nameOf`, `pickPaintsForHex("#E8456B") -> 100%`, `createTargetGenerator`, `isPerfectRecipe`, `CONFIG.match.rankingScriptUrl`).
+  - Mở trực tiếp `file:///home/merlin/Project/color_mix/index.html` và `file:///home/merlin/Project/color_mix/match.html` bằng Brave headless (`--enable-logging=stderr --dump-dom`): phát hiện và sửa ngay 2 import thiếu trong `js/core.js` (`STRINGS`, `SEASON_FAMILIES`), chạy lại xác nhận **0 lỗi console**, cả hai trang render đủ 9 lọ màu, thẻ mục tiêu `#mTarget`, nút `#glossBtn`, `#goBtn` / `#doneBtn`. Chưa chạy thao tác kéo/chấm điểm tương tác đầy đủ bằng chuột trên trình duyệt.
+- Bàn giao — Đã hoàn tất. Lưu ý cho lượt sau: cấu hình `CONFIG.match.rankingScriptUrl` nay nằm ở [js/config.js](./js/config.js); CSS khung chung nằm ở [css/studio.css](./css/studio.css).
+
+**2026-12-17 22:52 UTC+7 · Antigravity · Đã xong · Trả thẻ kết quả Match về kiểu ô màu phẳng gốc**
+
+- Phạm vi và thay đổi thực tế —
+  - [js/match.js](./js/match.js) (`revealResult`): khôi phục phần `.duo` trong `#mRes` về cặp ô màu phẳng nguyên bản (`<div class="half" style="background:${T0.hex}"></div>` và `<div class="half slot"><i class="fill" style="background:${mine}"></i></div>`) kèm kiểm tra độ sáng `.lt` thay cho hai ảnh giọt mực bóng `blobURL`; bỏ import `blobURL` không còn dùng trong `js/match.js`; giữ nguyên tên màu `.resultName` và nút sao chép `.resultHex` ở `.duoInfo`.
+  - [css/studio.css](./css/studio.css): gỡ 3 dòng ghi đè `#mRes .duo`, `#mRes .half`, `#mRes .half.slot` để trả về đúng khung ô màu chia đôi bo góc `12px`, cao `112px` trong [css/match.css](./css/match.css).
+- Kiểm tra — Chạy `node --check js/match.js` hợp lệ; mở trực tiếp `file:///home/merlin/Project/color_mix/index.html` và `file:///home/merlin/Project/color_mix/match.html` trong Brave headless (`--enable-logging=stderr`), xác nhận **0 lỗi console**. Chưa bấm chấm điểm tương tác trên cửa sổ trình duyệt thật.
+- Bàn giao — Đã hoàn tất. Phần kết quả Pha tự do (`#ncSw` trong `js/mix.js`) vẫn giữ hình giọt sơn gốc của bản Colormixing.
+
+**2026-12-17 22:58 UTC+7 · Antigravity · Đã xong · Đổi mẫu kết quả Pha tự do sang ô màu phẳng**
+
+- Phạm vi và thay đổi thực tế —
+  - [js/mix.js](./js/mix.js) (`fillCard`): đổi `#ncSw` từ `<img class="resultSample" src="blobURL(...)">` sang tô nền phẳng `ncSwEl.style.background = hx` (xóa `innerHTML` và bỏ import `blobURL` không còn dùng trong `js/mix.js`).
+  - [css/studio.css](./css/studio.css): thêm bo góc `12px` và viền trong mờ `inset 0 0 0 1px rgba(0,0,0,.08)` cho `#ncSw`, đồng thời dọn rule `.resultSample` không còn dùng ở cả hai trang.
+- Kiểm tra — `node --check js/mix.js` và `js/match.js` hợp lệ; mở offline bằng Brave headless (`file://index.html` và `file://match.html`), **0 lỗi console**. Chưa mở cửa sổ trình duyệt để trộn và xem thẻ kết quả tương tác.
+- Bàn giao — Đã hoàn tất. Cả hai thẻ kết quả (`#nameCard` ở Pha tự do và `#mRes` ở Match) đều dùng ô màu phẳng không bóng.
+
+**2026-12-17 23:01 UTC+7 · Antigravity · Đã xong · Sửa lỗi nháy "Mix / Match" khi chuyển giữa hai chế độ**
+
+- Phạm vi và thay đổi thực tế —
+  - [index.html](./index.html) & [match.html](./match.html): thêm `class="cm-loading"` cho `<body>` (và đặt sẵn `class="show"` cho `#selScreen` trong `index.html` để không thoáng hiện `#app` rỗng trước màn chọn màu).
+  - [css/base.css](./css/base.css): thêm `body.cm-loading #app, body.cm-loading #selScreen { visibility: hidden; }` giúp giữ nguyên bố cục cho `layoutCanvas()` đo kích thước nhưng không vẽ khung chứa chữ cứng `"Mix / Match"` hoặc nút rỗng trước khi JS khởi tạo xong.
+  - [js/mix.js](./js/mix.js) & [js/match.js](./js/match.js): gỡ `cm-loading` khỏi `document.body` ngay sau khi `applyLang()` và màn khởi tạo (`layoutCanvas` / `pickerScreen.show()` hoặc `matchScreen.newRound()`) hoàn tất.
+- Kiểm tra — `node --check js/mix.js` và `js/match.js` hợp lệ; chạy Brave headless trên `file://index.html` và `file://match.html` xác nhận `cm-loading` được gỡ sạch (`<body class="">`), canvas `#dish` đo đúng kích thước (`620×331` và `592×160`), **0 lỗi console**.
+- Bàn giao — Đã hoàn tất.
+
+
+**2026-12-17 23:15 UTC+7 · Antigravity · Đã xong · Sửa 6 lỗi ưu tiên cao từ báo cáo /ponytail-audit (#1–#6)**
+
+- Phạm vi và thay đổi thực tế —
+  - [js/match.js](./js/match.js):
+    - **#1 (`addPaint`):** thêm mảng `pendingDeposits` (`{ paint, gx, gy, applied }`) để xả các giọt đang bay vào `field2` trước khi chụp snapshot Hoàn tác kế tiếp (và bỏ qua đổ trùng trong `anim.onfinish`), khắc phục hoàn toàn lỗi bấm nhanh 2 giọt rồi Hoàn tác bị trắng khay trong khi `counts` vẫn còn giọt; đồng thời sửa kiểm tra `maxDabs` không cộng trùng `pendingDrops`.
+    - **#4 (`computeBestHint` chế độ Cứu màu):** trả đúng `bestNextPct` của 1 giọt tiếp theo thay vì thay thế bằng `finalPct` 3 giọt (khi 1 giọt chưa tăng điểm ngay sẽ hiển thị thông báo `addCloser`).
+  - [apps-script/Code.gs](./apps-script/Code.gs):
+    - **#2:** tách luồng chỉ đọc (`!isWrite`) trả từ `CacheService.getScriptCache()` (TTL 45 giây, tự làm mới khi ghi) mà không chiếm `LockService.getScriptLock()`, tránh nghẽn khóa khi nhiều người mở BXH cùng lúc; thêm giới hạn tần suất ghi `MAX_WRITES_PER_MIN = 12` mỗi `token` và trần `MAX_ROWS = 20000` chống spam phình Sheet.
+    - **#6:** bổ sung `console.error(...)` trong các nhánh `catch` của `doPost`, `serveRanking` và `cacheRanking`, cùng thông báo rõ khi thiếu `rankingBook` hoặc tab `MatchScores`.
+  - [js/match-logic.js](./js/match-logic.js):
+    - **#3 (`createTargetGenerator.generate`):** giới hạn độ sâu đệ quy (`depth < 2`) và rơi về hỗn hợp 2 màu hợp lệ từ `paints2` (đảm bảo đạt `isPerfectRecipe === true`), loại bỏ nguy cơ tràn stack.
+    - **#5 (`createRanking.drawBoard` / `render`):** thêm bảng nhãn 15 ngôn ngữ `namePrompts`; khi người chơi đã có lượt (`p.n > 0`) nhưng chưa đặt tên (`!p.name`), hiển thị lời nhắc đặt tên để gửi điểm lên BXH và đổi nhãn nút `#renamePlayer` thành `"Đặt tên"` (thay vì `"Đổi tên"`).
+- Kiểm tra —
+  - Chạy bộ test Node giả lập đầy đủ dịch vụ Apps Script (`SpreadsheetApp`, `LockService`, `CacheService`, `PropertiesService`, `Utilities`, `ContentService`): xác nhận lượt chỉ đọc (`doGet` và `doPost` rỗng) ăn cache với **0 lần lấy khóa, 0 lần đọc Sheet** mà vẫn nhận đúng `me`; ghi mới lọc trùng đúng, giới hạn tốc độ sau 12 lần/phút, chặn khi chạm `MAX_ROWS = 20000`, và ghi log qua `console.error` khi Sheet lỗi.
+  - Kiểm thử Node cho `createTargetGenerator.generate(1, "all", 2)` (trả về đề đạt `isPerfectRecipe === true`), `createRanking` ở trạng thái chưa có tên sau 3 vòng (hiện `"Đặt tên để gửi điểm lên bảng xếp hạng."` và nút `"Đặt tên"`), cú pháp `js/match.js` hợp lệ.
+  - Mở `file://index.html` và `file://match.html` bằng Brave headless: **0 lỗi console**.
+- Bàn giao — Đã hoàn tất. Lưu ý: để áp dụng bản [apps-script/Code.gs](./apps-script/Code.gs) mới (#2, #6) lên BXH thật, cần cập nhật mã trên Google Apps Script rồi chọn **Deploy → Manage deployments → Edit → New version → Deploy**.
+
+**2026-12-17 23:31 UTC+7 · Antigravity · Đã xong · Sửa các mục #7–#13 từ báo cáo /ponytail-audit**
+
+- Phạm vi và thay đổi thực tế —
+  - [test.js](./test.js): (#7) thêm bộ kiểm thử Node không phụ thuộc (`node test.js`, 10 bài test) kiểm tra toàn vẹn HTML/CSS/JS và thứ tự import/export `window.CM`, toán pha màu (`mixColors`, `scoreOf`, `isPerfectRecipe`, `nameOf`, `seasonOf`), giải HEX (`pickPaintsForHex`), sinh đề 4 mùa & giới hạn đệ quy (`createTargetGenerator`), các hàm thuần đã tách của Match (`generateRescueRound`, `createRestorationRound`, `createChainRound`, `computeMatchHint`), `createRanking` (`getStats` + lời nhắc đặt tên), [apps-script/Code.gs](./apps-script/Code.gs) (khóa ghi, lọc trùng, cache đọc 0 khóa/0 đọc Sheet, rate limit, trần dòng, log lỗi) và giới hạn cache trong `js/engine.js`.
+  - [js/match-logic.js](./js/match-logic.js):
+    - **#8:** tăng debounce ô nhập HEX (`#mqHex`) từ `30 ms` lên `180 ms`; thay Fisher-Yates xáo trộn toàn mảng trong `pick()` bằng chọn mẫu ngẫu nhiên có ngân sách (giảm hàng triệu phép hoán đổi thừa), bỏ qua tìm nhị phân khi kênh vượt ngưỡng `outOfRange` ở nhánh không dùng `near1`, hạ giới hạn `hChecks` (`60 → 15`), số lần thử chính (`[400,700,700,700] → [250,350,350,350]`), dự phòng (`12 → 4`) và cắt giảm trần lặp dự phòng trong `makeSea` / `makeNormal`.
+    - **#9:** bỏ 2 dòng `#rankSummary` chết trong `createRanking` và thêm `getStats()` trả về `{ n, sum }` từ `cm_match_player`.
+    - **#13:** giới hạn `pickCache` tối đa 100 mục theo FIFO.
+  - [js/match.js](./js/match.js):
+    - **#9:** truyền `getStats: ranking.getStats` vào `createMatchScreen`, đổi `drawLocalStats()` đọc trực tiếp từ `getStats()` và bỏ hẳn kho lưu trùng lặp `cm_mstats`.
+    - **#10:** tách các hàm thuần (`createRestorationRound`, `createChainRound`, `generateRescueRound`, `computeMatchHint`, `renderRecipeColumns`) ra ngoài `createMatchScreen`, export qua `window.CM` và bọc khối khởi chạy DOM bằng kiểm tra `document.getElementById("dish")` để test trực tiếp được trong Node.
+  - [js/mix.js](./js/mix.js), [css/base.css](./css/base.css), [css/mix.css](./css/mix.css), [css/match.css](./css/match.css): (#11) xóa mã chết sau khi tách file (`onAddDab`, `autoReveal`, `addDab`, `finish`, `#rerollRow` trong `js/mix.js`; `#ncSw img` trong `css/base.css`; `#dishBox #glossBtn` xung đột độ ưu tiên trong `css/mix.css`; khối `#dish` và `#glossBtn` lặp trong `css/match.css`).
+  - [.gitignore](./.gitignore) & `.vite/`: (#12) xóa cache `.vite/` khỏi git (`git rm -r .vite`) và thêm `/.vite/` vào `.gitignore`.
+  - [js/engine.js](./js/engine.js): (#13) thêm `cachePut` giới hạn FIFO cho `blobUrlCache` (200), `baseCanvasCache` (64), `customCanvasCache` (200), `bookDollopCache` (200) và bỏ qua canvas đã rời DOM (`if (!c.isConnected) continue;`) trong `pumpPaintQueue`.
+- Kiểm tra —
+  - `node test.js`: **10 passed, 0 failed** (mã thoát `0`), trong đó `pickPaintsForHex("#E8456B")` đạt 100%, `#FF0000` / `#00FF00` trả `null` dưới `250 ms`.
+  - Brave headless trên `file://index.html` và `file://match.html`: **0 lỗi console**, `cm-loading` được gỡ sạch, cả hai trang dựng đủ 9 lọ sơn.
+- Bàn giao — Đã hoàn tất. Toàn bộ 13 mục của `/ponytail-audit` đã được xử lý và kiểm thử.

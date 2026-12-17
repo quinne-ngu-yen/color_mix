@@ -1,0 +1,49 @@
+/* ==========================================================================
+   Colormixing (Free-Mix) Page Overrides
+   ========================================================================== */
+#nameCard.show ~ #glossBtn {
+  top: auto;
+  bottom: 10px;
+}
+
+#knife.parked svg path {
+  pointer-events: visiblePainted;
+  cursor: grab;
+  touch-action: none;
+}
+
+#jars {
+  justify-content: safe center;
+  padding: 2px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+
+#jars::-webkit-scrollbar {
+  display: none;
+}
+
+#jars .jar {
+  flex: 0 0 54px;
+  min-width: 44px;
+}
+
+#autoMixBtn.hide,
+#editBtn.hide {
+  display: none;
+}
+
+#autoMixBtn[disabled] {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+#autoMixBtn .amIco {
+  display: inline-block;
+  margin-right: 5px;
+}
+
+#autoMixBtn.mixing .amIco {
+  animation: spin 0.7s linear infinite;
+}
