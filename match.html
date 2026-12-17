@@ -1118,14 +1118,11 @@ body.tagmode .bk .tag {
 #hexPalette { display: flex; gap: 5px; margin-top: 10px; }
 #hexPalette i { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); }
 #rankList { max-height: 48dvh; overflow-y: auto; }
-.rankEntry { display: flex; align-items: center; gap: 7px; padding: 8px; border-radius: 10px; }
-.rankEntry strong { margin-left: auto; }
-.rankPodium { display: flex; align-items: end; gap: 4px; text-align: center; }
-.rankPodium .rankEntry { flex: 1; min-width: 0; flex-direction: column; background: var(--surface); overflow-wrap: anywhere; }
-.rankPodium .rankEntry:first-child { order: 1; padding-top: 16px; }
-.rankPodium .rankEntry:nth-child(3) { order: 2; }
-.rankPodium strong { margin: 0; }
-.rankEntry.self { box-shadow: inset 0 0 0 2px var(--accent); }
+#rankList table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+#rankList th, #rankList td { padding:6px 4px; text-align:start; overflow-wrap:anywhere; }
+#rankList th { font-size:12px; background:var(--surface); }
+#rankList :is(td,th):nth-child(n+3) { text-align:end; }
+#rankList tr.self { background:var(--accent-top); }
 #matchTools { align-items: center; flex-wrap: wrap; }
 #rankSummary { margin-right: auto; color: var(--muted); }
 /* ==========================================================================
@@ -11585,7 +11582,12 @@ header .pill { min-height:32px; }
       const p = player();
       const avg = p.n ? (p.sum / p.n).toFixed(1) + "%" : "—";
       const progress = p.n < 3 ? t2(8).replace("{n}", 3 - p.n) : (board == null ? void 0 : board.me) ? t2(16) + " #" + board.me.rank : "";
-      id("rankStats").textContent = t2(7) + " · " + avg + "　" + progress;
+      const roundsLabels = {vi:"Số vòng chơi", en:"Rounds played", ja:"プレイ回数", zh:"游戏轮数", zht:"遊戲輪數",
+        ko:"플레이 횟수", es:"Rondas jugadas", pt:"Rodadas jogadas", fr:"Manches jouées", de:"Gespielte Runden",
+        it:"Turni giocati", ru:"Сыграно раундов", id:"Ronde dimainkan", th:"จำนวนรอบ", tr:"Oynanan tur"};
+      const roundsLabel = roundsLabels[getLang2()] || roundsLabels.en;
+      const avgLabel = getLang2() === "vi" ? "Tỉ lệ trung bình" : t2(7);
+      id("rankStats").textContent = [avgLabel + " " + avg, roundsLabel + " " + p.n, progress].filter(Boolean).join(" · ");
       const summary = id("rankSummary");
       if (summary) summary.textContent = p.n ? t2(7) + " " + avg : "";
       const list = id("rankList");
@@ -11596,21 +11598,24 @@ header .pill { min-height:32px; }
       }
       const entries = [...board.items];
       if (board.me && !entries.some((e) => e.me)) entries.push(board.me);
-      const podium = document.createElement("div");
-      podium.className = "rankPodium";
-      list.append(podium);
-      for (const entry of entries) {
-        const row = document.createElement("div");
-        row.className = "rankEntry" + (entry.me ? " self" : "");
-        const place = document.createElement("b");
-        place.textContent = ["🥇", "🥈", "🥉"][entry.rank - 1] || "#" + entry.rank;
-        const name = document.createElement("span");
-        name.textContent = entry.name + (entry.me ? " · " + t2(14) : "");
-        const avg2 = document.createElement("strong");
-        avg2.textContent = entry.avg.toFixed(1) + "%";
-        row.append(place, name, avg2);
-        (entry.rank <= 3 ? podium : list).append(row);
+      const table = document.createElement("table");
+      const header = table.createTHead().insertRow();
+      for (const label of [t2(16), t2(10), avgLabel, roundsLabel]) {
+        const th = document.createElement("th");
+        th.scope = "col";
+        th.textContent = label;
+        header.append(th);
       }
+      const body = table.createTBody();
+      for (const entry of entries) {
+        const row = body.insertRow();
+        if (entry.me) row.className = "self";
+        row.insertCell().textContent = ["🥇", "🥈", "🥉"][entry.rank - 1] || "#" + entry.rank;
+        row.insertCell().textContent = entry.name + (entry.me ? " · " + t2(14) : "");
+        row.insertCell().textContent = entry.avg.toFixed(1) + "%";
+        row.insertCell().textContent = Number.isInteger(entry.rounds) ? entry.rounds : "—";
+      }
+      list.append(table);
     }
     let requests = Promise.resolve();
     function sync() {

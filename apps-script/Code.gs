@@ -80,7 +80,7 @@ function serveRanking(data) {
     }
     const ranked = Array.from(players.entries()).filter(([, p]) => p.count >= 3)
       .sort(([a, p], [b, q]) => q.total / q.count - p.total / p.count || q.count - p.count || a.localeCompare(b))
-      .map(([key, p], i) => ({rank: i + 1, name: p.name, avg: p.total / p.count, me: key === mine}));
+      .map(([key, p], i) => ({rank: i + 1, name: p.name, avg: p.total / p.count, rounds: p.count, me: key === mine}));
     return rankingReply({items: ranked.slice(0, 50), me: ranked.find(p => p.me) || null,
       ack: data ? data.scores.map(s => s.id) : []});
   } catch (_) {
