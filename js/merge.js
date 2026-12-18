@@ -251,23 +251,6 @@
     return best;
   }
 
-  /* Soft confetti dots instead of a hard ring. */
-  function burst(x, y, hex, hex2) {
-    for (let k = 0; k < 7; k++) {
-      const d = document.createElement("i");
-      d.className = "mSpark";
-      const a = (k / 7) * Math.PI * 2 + Math.random() * 0.5;
-      const r = 34 + Math.random() * 16;
-      d.style.left = x + "px";
-      d.style.top = y + "px";
-      d.style.setProperty("--dx", Math.cos(a) * r + "px");
-      d.style.setProperty("--dy", Math.sin(a) * r - 8 + "px");
-      d.style.background = k % 3 === 2 && hex2 ? hex2 : hex;
-      board.appendChild(d);
-      setTimeout(() => d.remove(), 700);
-    }
-  }
-
   /* ---------- merge blob ----------
      Two paint dollops slide together like droplets (metaball union), round up,
      swirl their colors gently and settle into the mixed color. Shading uses the
@@ -377,7 +360,6 @@
     playSmear(x, y, recA, recB, merged, () => {
       it.el.classList.remove("await");
       it.el.classList.add("pop");
-      burst(x, y, it.hex, toHex(recipeRgb(recB)));
     });
     const key = libKeyOf(merged);
     const exists = lib.find((o) => o.key === key);

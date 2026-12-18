@@ -438,3 +438,9 @@ Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hi�
 - Phạm vi và thay đổi thực tế — [js/merge.js](./js/merge.js): thay vệt dao dài (sọc, gờ tối, vòng nổ) bằng hiệu ứng 520 ms: hai giọt sơn dính nhau kiểu metaball, tròn lại, màu xoáy nhẹ rồi hòa về màu gộp; bề mặt vòm trơn bóng (cùng profile độ cao với `blobCanvas`, đổ sáng `lightPx`), cỡ khớp viên sơn kết quả. `burst` giờ là 7 hạt màu nhỏ (`.mSpark`) bay ra. [css/merge.css](./css/merge.css): `mWobble` cho khung gộp, `mPop` co giãn nảy nhẹ, bỏ `.mBurst`. Tăng `?v=20261218p` ở cả ba trang.
 - Kiểm tra — `node test.js` 14/14. Chrome headless: chụp 4 khung Vàng + Coban (giọt đôi → xoáy → viên tròn → Moss + hạt màu), 0 lỗi JavaScript.
 - Bàn giao — Đã hoàn tất.
+
+**2026-12-18 12:42 UTC+7 · Claude (claude.ai) · Đã xong · Bỏ hạt màu bắn ra khi gộp**
+
+- Phạm vi và thay đổi thực tế — theo yêu cầu người dùng, xóa `burst` trong [js/merge.js](./js/merge.js) và `.mSpark` / `@keyframes mSpark` trong [css/merge.css](./css/merge.css); giữ hiệu ứng giọt dính – xoáy – nảy. Tăng `?v=20261218q`.
+- Kiểm tra — `node test.js` 14/14; Chrome headless gộp Vàng + Coban, không còn `.mSpark`, 0 lỗi JavaScript.
+- Bàn giao — Đã hoàn tất.
