@@ -251,23 +251,29 @@
     return best;
   }
 
-  function burst(x, y, hex) {
-    const b = document.createElement("div");
-    b.className = "mBurst";
-    b.style.left = x + "px";
-    b.style.top = y + "px";
-    b.style.setProperty("--c", hex);
-    board.appendChild(b);
-    setTimeout(() => b.remove(), 650);
+  /* Soft confetti dots instead of a hard ring. */
+  function burst(x, y, hex, hex2) {
+    for (let k = 0; k < 7; k++) {
+      const d = document.createElement("i");
+      d.className = "mSpark";
+      const a = (k / 7) * Math.PI * 2 + Math.random() * 0.5;
+      const r = 34 + Math.random() * 16;
+      d.style.left = x + "px";
+      d.style.top = y + "px";
+      d.style.setProperty("--dx", Math.cos(a) * r + "px");
+      d.style.setProperty("--dy", Math.sin(a) * r - 8 + "px");
+      d.style.background = k % 3 === 2 && hex2 ? hex2 : hex;
+      board.appendChild(d);
+      setTimeout(() => d.remove(), 700);
+    }
   }
 
-
-  /* ---------- knife smear (vệt dao) ----------
-     When two colors merge, a palette knife drags them into one curved streak.
-     The streak is a height field (body + raised knife edges + bristle-like
-     striations) shaded with the engine's lightPx, the same lighting as the
-     mixing dish. Colors start split, marble into bands, then settle to the mix. */
-  const SMEAR_PX = 168;
+  /* ---------- merge blob ----------
+     Two paint dollops slide together like droplets (metaball union), round up,
+     swirl their colors gently and settle into the mixed color. Shading uses the
+     engine's lightPx, the same light as the Mix dollops, with a smooth glossy
+     surface (no ridges or stripes). */
+  const SMEAR_PX = 140;
   function smoothstep(a, b, x) {
     const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
     return t * t * (3 - 2 * t);
@@ -277,48 +283,44 @@
     const im = ctx.createImageData(W, W);
     const D = im.data;
     const R = rng(seed);
-    const tilt = (R() - 0.5) * 1.2;
-    const phase = R() * 6.28;
-    const ease = 1 - Math.pow(1 - t, 3);
-    const L = 0.35 + 1.25 * ease;
-    const R0 = W * 0.52;
-    const cx = W / 2 + Math.sin(tilt) * R0;
-    const cy = W / 2 + Math.cos(tilt) * R0;
-    const half = L / 2;
-    const thick = W * (0.2 - 0.05 * ease);
-    const mixK = Math.pow(smoothstep(0.25, 1, t), 1.4);
-    const bandK = smoothstep(0, 0.45, t);
+    const ang = R() * Math.PI * 2;
+    const dirx = Math.cos(ang);
+    const diry = Math.sin(ang);
+    const meet = smoothstep(0.02, 0.55, t);
+    const r1 = W * 0.15;
+    const sep = W * 0.15 * (1 - meet);
+    const rad = r1 * (1 + 0.16 * meet);
+    const swirl = 2.4 * smoothstep(0.15, 0.85, t);
+    const mixK = smoothstep(0.35, 0.92, t);
+    const c = W / 2;
     const hgt = new Float32Array(W * W);
     const al = new Float32Array(W * W);
     const cr = new Float32Array(W * W * 3);
+    const rr2 = rad * rad;
     for (let y = 0; y < W; y++) {
       for (let x = 0; x < W; x++) {
-        const dx = x + 0.5 - cx;
-        const dy = y + 0.5 - cy;
-        const r = Math.hypot(dx, dy);
-        const phi = Math.atan2(dx, -dy) + tilt;
-        if (phi < -half - 0.2 || phi > half + 0.2) continue;
-        const u = (phi + half) / L;
-        const taper = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u * 2 - 1), 3)), 0.5) * (1.12 - 0.3 * u);
-        const w = thick * taper;
-        if (w <= 0.5) continue;
-        const d = (r - R0) / w;
-        const ad = Math.abs(d);
-        if (ad > 1.06) continue;
+        const px = x + 0.5 - c;
+        const py = (y + 0.5 - c) * 1.04;
+        const ax = px - dirx * sep, ay = py - diry * sep;
+        const bx = px + dirx * sep, by = py + diry * sep;
+        const da = ax * ax + ay * ay + 1;
+        const db = bx * bx + by * by + 1;
+        const f = rr2 / da + rr2 / db * (sep > 0.5 ? 1 : 0);
+        const field = sep > 0.5 ? f : rr2 / (px * px + py * py + 1);
+        if (field < 0.82) continue;
         const i = y * W + x;
-        al[i] = Math.min(1, Math.max(0, (1.04 - ad) * w / 1.4 + 0.3)) * smoothstep(-0.02, 0.05, u) * smoothstep(1.02, 0.94, u);
-        let h = Math.pow(Math.max(0, 1 - ad * ad), 0.6) * 0.42;
-        const e = (ad - 0.84) / 0.13;
-        h += 0.2 * Math.exp(-e * e);
-        h += 0.008 * Math.sin(d * 19 + Math.sin(u * 5 + phase) * 1.2) * (1 - ad);
-        h += 0.06 * Math.exp(-Math.pow((u - 0.97) / 0.05, 2));
-        hgt[i] = h;
-        const split = smoothstep(0.42, 0.58, u + d * 0.08);
-        const marble = 0.5 + 0.5 * Math.sin((d * 1.15 + 0.22 * Math.sin(u * 4.5 + phase) + 0.12 * Math.sin(u * 11 - phase)) * 6.283 + phase);
-        const band = split + (marble - split) * bandK;
-        for (let c = 0; c < 3; c++) {
-          const ab = A[c] + (B[c] - A[c]) * band;
-          cr[i * 3 + c] = ab + (M[c] - ab) * mixK;
+        al[i] = smoothstep(0.82, 1.0, field);
+        const q = Math.max(0, 1 - 1 / field);
+        const rn = Math.min(1, Math.sqrt(px * px + py * py) / (rad * 1.1));
+        hgt[i] = Math.pow(q, 0.42) * 0.62;
+        const side = (px * dirx + py * diry);
+        const rot = swirl * (1 - rn) * (1 - rn);
+        const cs = Math.cos(rot), sn = Math.sin(rot);
+        const sx = side * cs + (-px * diry + py * dirx) * sn;
+        const band = smoothstep(-rad * 0.22, rad * 0.22, sx);
+        for (let k = 0; k < 3; k++) {
+          const ab = B[k] + (A[k] - B[k]) * band;
+          cr[i * 3 + k] = ab + (M[k] - ab) * mixK;
         }
       }
     }
@@ -342,25 +344,25 @@
     const A = recipeRgb(recA);
     const B = recipeRgb(recB);
     const M = recipeRgb(merged);
-    const c = document.createElement("canvas");
-    c.className = "mSmear";
-    c.width = c.height = SMEAR_PX;
-    c.style.left = x + "px";
-    c.style.top = y + "px";
-    board.appendChild(c);
-    const ctx = c.getContext("2d");
+    const cv = document.createElement("canvas");
+    cv.className = "mSmear";
+    cv.width = cv.height = SMEAR_PX;
+    cv.style.left = x + "px";
+    cv.style.top = y + "px";
+    board.appendChild(cv);
+    const ctx = cv.getContext("2d");
     const seed = (Math.random() * 1e9) >>> 0;
-    const DUR = 620;
+    const DUR = 520;
     const t0 = performance.now();
     let done = false;
     function frame(now) {
       const t = Math.min(1, (now - t0) / DUR);
       renderSmear(ctx, A, B, M, t, seed);
-      if (t > 0.78 && !done) { done = true; onDone(); }
+      if (t >= 0.94 && !done) { done = true; onDone(); }
       if (t < 1) requestAnimationFrame(frame);
       else {
-        c.classList.add("out");
-        setTimeout(() => c.remove(), 260);
+        cv.classList.add("out");
+        setTimeout(() => cv.remove(), 180);
       }
     }
     requestAnimationFrame(frame);
@@ -375,7 +377,7 @@
     playSmear(x, y, recA, recB, merged, () => {
       it.el.classList.remove("await");
       it.el.classList.add("pop");
-      burst(x, y, it.hex);
+      burst(x, y, it.hex, toHex(recipeRgb(recB)));
     });
     const key = libKeyOf(merged);
     const exists = lib.find((o) => o.key === key);

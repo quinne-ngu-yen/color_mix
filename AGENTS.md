@@ -432,3 +432,9 @@ Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hi�
 - Phạm vi và thay đổi thực tế — [js/merge.js](./js/merge.js): mọi màu (thư viện, canvas, bóng kéo) vẽ bằng `blobURL` của engine (viên sơn impasto giống lọ ở Pha tự do) thay cho hình tròn CSS. Khi gộp, `playSmear` / `renderSmear` vẽ vệt dao cong 620 ms trên canvas 168 px: trường độ cao gồm thân vệt, gờ mép dao và vân lông mảnh, đổ sáng bằng `lightPx`; hai màu tách đôi, cuộn thành vân chạy dọc hướng miết rồi lắng về màu gộp (`mixColors`), sau đó viên sơn mới bật lên. [js/engine.js](./js/engine.js): `lightPx` trả về `SH` (thêm `return SH;`, code cũ không đổi). [css/merge.css](./css/merge.css): `.mBlob`, `.mSmear`, `.mInst.await`, bỏ `.mDot`. Tăng `?v=20261218n` ở cả ba trang.
 - Kiểm tra — `node test.js` 14/14 đạt. Chrome headless 1100×720: kéo Vàng vào canvas, thả Coban lên, chụp 4 khung (vệt tách màu → vân → lắng → viên Moss); thư viện 9 → 10, 0 lỗi JavaScript.
 - Bàn giao — Đã hoàn tất.
+
+**2026-12-18 12:40 UTC+7 · Claude (claude.ai) · Đã xong · Làm hiệu ứng gộp màu thân thiện hơn**
+
+- Phạm vi và thay đổi thực tế — [js/merge.js](./js/merge.js): thay vệt dao dài (sọc, gờ tối, vòng nổ) bằng hiệu ứng 520 ms: hai giọt sơn dính nhau kiểu metaball, tròn lại, màu xoáy nhẹ rồi hòa về màu gộp; bề mặt vòm trơn bóng (cùng profile độ cao với `blobCanvas`, đổ sáng `lightPx`), cỡ khớp viên sơn kết quả. `burst` giờ là 7 hạt màu nhỏ (`.mSpark`) bay ra. [css/merge.css](./css/merge.css): `mWobble` cho khung gộp, `mPop` co giãn nảy nhẹ, bỏ `.mBurst`. Tăng `?v=20261218p` ở cả ba trang.
+- Kiểm tra — `node test.js` 14/14. Chrome headless: chụp 4 khung Vàng + Coban (giọt đôi → xoáy → viên tròn → Moss + hạt màu), 0 lỗi JavaScript.
+- Bàn giao — Đã hoàn tất.
