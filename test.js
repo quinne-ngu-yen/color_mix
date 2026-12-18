@@ -106,7 +106,7 @@ console.log("\nColor Mix Test Suite\n");
 
 // 1. Static asset & CM symbol integrity
 test("HTML pages have zero inline scripts/styles, zero module scripts, and all assets exist", () => {
-  for (const page of ["index.html", "match.html"]) {
+  for (const page of ["index.html", "match.html", "merge.html"]) {
     const html = read(page);
     assert.ok(!/<style[\s>]/i.test(html), `${page} should not have inline <style>`);
     assert.ok(!/<script(?![^>]*\bsrc=)[^>]*>/i.test(html), `${page} should not have inline <script>`);
@@ -135,7 +135,7 @@ test("All JS files and Apps Script pass syntax check and CM imports match export
   assert.ok(!read("js/match-logic.js").includes("rankSummary"), "Dead #rankSummary lookup should be removed");
 
   // Check CM import/export order per HTML page
-  for (const page of ["index.html", "match.html"]) {
+  for (const page of ["index.html", "match.html", "merge.html"]) {
     const html = read(page);
     const scripts = [...html.matchAll(/<script\s+src="\.\/([^"?#]+)(?:\?[^"]*)?"/g)].map((m) => m[1]);
     const vers = [...html.matchAll(/(?:href|src)="\.\/(?:css|js)\/[^"?#]+\?v=([^"]+)"/g)].map((m) => m[1]);

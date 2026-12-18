@@ -1449,6 +1449,8 @@
       nav.ariaLabel = lang === "vi" ? "Chế độ chơi" : "Game mode";
       nav.querySelector('[data-mode="mix"]').textContent = lang === "vi" ? "Pha tự do" : "Mix";
       nav.querySelector('[data-mode="match"]').textContent = lang === "vi" ? "Pha theo mẫu" : "Match";
+      const mergeLink = nav.querySelector('[data-mode="merge"]');
+      if (mergeLink) mergeLink.textContent = lang === "vi" ? "Gộp màu" : "Merge";
     });
     document.querySelectorAll("[data-t]").forEach((el) => {
       el.textContent = t(el.dataset.t);

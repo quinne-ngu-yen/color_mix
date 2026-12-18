@@ -1,0 +1,170 @@
+/* Merge mode (merge.html): canvas workspace + color library */
+body.cm-loading #mergeApp { visibility: hidden; }
+
+#mergeApp {
+  height: 100dvh;
+  max-width: var(--max-width-desktop);
+  margin: 0 auto;
+  padding: 8px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#mergeApp header { display: flex; align-items: center; gap: 6px; }
+#mergeCount { font: 800 12px/1 var(--font-body); color: var(--muted); cursor: default; }
+
+#mergeMain { flex: 1; min-height: 0; display: flex; gap: 10px; }
+
+/* ---------- canvas ---------- */
+#mergeBoard {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background:
+    radial-gradient(circle, rgba(60,50,40,.10) 1px, transparent 1.4px) 0 0 / 22px 22px,
+    linear-gradient(#fffdf9, #fbf6ef);
+  box-shadow: inset 0 0 0 1px var(--line), 0 6px 18px #3c322810;
+  touch-action: none;
+  transition: box-shadow .15s;
+}
+#mergeBoard.over { box-shadow: inset 0 0 0 2px var(--accent-top), 0 6px 18px #3c322818; }
+
+#mergeHint {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px; text-align: center; white-space: pre-line;
+  color: var(--muted-light); font: 700 15px/1.6 var(--font-body);
+  pointer-events: none; transition: opacity .25s;
+}
+#mergeHint.hide { opacity: 0; }
+
+#mergeTools { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px; z-index: 5; }
+#mergeTools .pill { background: #fffffff0; }
+
+/* ---------- color items ---------- */
+.mDot {
+  display: block; width: 52px; height: 52px; border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 30%, rgba(255,255,255,.75) 0 9%, rgba(255,255,255,0) 26%),
+    radial-gradient(circle at 65% 78%, rgba(0,0,0,.20), rgba(0,0,0,0) 55%),
+    var(--c);
+  box-shadow: 0 3px 6px rgba(40,30,20,.22), inset 0 -3px 5px rgba(0,0,0,.12);
+}
+.mDot.lt { box-shadow: 0 3px 6px rgba(40,30,20,.18), inset 0 0 0 1px rgba(0,0,0,.10), inset 0 -3px 5px rgba(0,0,0,.08); }
+.mName {
+  display: block; max-width: 84px; margin-top: 5px;
+  font: 900 10px/1.15 var(--font-label); letter-spacing: .02em; text-transform: uppercase;
+  color: var(--ink); text-align: center;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.mInst {
+  position: absolute;
+  display: flex; flex-direction: column; align-items: center;
+  transform: translate(-50%, -38%);
+  cursor: grab; touch-action: none;
+  transition: transform .12s, opacity .2s;
+  z-index: 2;
+}
+.mInst:hover .mDot { filter: brightness(1.04); }
+.mInst.lifted { opacity: .25; }
+.mInst.target { transform: translate(-50%, -38%) scale(1.14); }
+.mInst.target .mDot { box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--accent), 0 6px 14px rgba(40,30,20,.25); }
+.mInst.gone { opacity: 0; transform: translate(-50%, -38%) scale(.4); }
+.mInst.pop { animation: mPop .42s cubic-bezier(.3,1.6,.5,1); }
+.mInst.drop { animation: mDrop .22s ease-out; }
+.mInst.isNew .mName { color: var(--accent-shadow); }
+
+.mGhost {
+  position: fixed; z-index: 200; pointer-events: none;
+  transform: translate(-50%, -38%) scale(1.08);
+  filter: drop-shadow(0 10px 12px rgba(40,30,20,.25));
+  transition: none;
+}
+body.mDragging, body.mDragging * { cursor: grabbing !important; }
+
+.mBurst {
+  position: absolute; width: 60px; height: 60px; margin: -24px 0 0 -30px;
+  border-radius: 50%; border: 3px solid var(--c);
+  pointer-events: none; z-index: 1;
+  animation: mBurst .6s ease-out forwards;
+}
+
+@keyframes mPop {
+  0% { transform: translate(-50%, -38%) scale(.3); }
+  100% { transform: translate(-50%, -38%) scale(1); }
+}
+@keyframes mDrop {
+  0% { transform: translate(-50%, -38%) scale(1.12); }
+  100% { transform: translate(-50%, -38%) scale(1); }
+}
+@keyframes mBurst {
+  0% { transform: scale(.5); opacity: .9; }
+  100% { transform: scale(2.3); opacity: 0; }
+}
+
+/* ---------- library ---------- */
+#mergeLib {
+  width: 300px; flex: none;
+  display: flex; flex-direction: column; gap: 8px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-card);
+  padding: 10px;
+  min-height: 0;
+}
+#mergeLibHead { display: flex; flex-direction: column; gap: 6px; }
+#mergeSearch {
+  display: flex; align-items: center; gap: 6px;
+  background: #fff; border: 1px solid var(--border-soft); border-radius: 12px; padding: 0 10px;
+}
+#mergeSearch span { font-size: 13px; opacity: .6; }
+#mergeQ {
+  flex: 1; min-width: 0; border: 0; outline: 0; background: none;
+  font: 700 14px/1 var(--font-body); padding: 9px 0; color: var(--ink);
+  user-select: text; -webkit-user-select: text;
+}
+#mergeSort { display: flex; gap: 4px; }
+#mergeSort button {
+  flex: 1; border: 0; border-radius: 10px; padding: 6px 8px;
+  background: transparent; color: var(--muted); font: 800 12px/1 var(--font-body); cursor: pointer;
+}
+#mergeSort button.on { background: #fff; color: var(--ink); box-shadow: 0 0 0 1px var(--border-soft); }
+
+#mergeGrid {
+  flex: 1; min-height: 0; overflow-y: auto;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  align-content: start; gap: 4px 2px; padding: 2px;
+  scrollbar-width: thin;
+}
+.mLibItem {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 8px 2px 6px; border-radius: 12px;
+  cursor: grab; touch-action: none;
+}
+.mLibItem:hover { background: #fff; }
+.mLibItem .mDot { width: 46px; height: 46px; }
+.mLibItem .mName { max-width: 76px; }
+.mLibItem.flash { animation: mFlash 1.1s ease-out; }
+@keyframes mFlash {
+  0%, 30% { background: var(--accent-top); }
+  100% { background: transparent; }
+}
+.mEmpty { grid-column: 1 / -1; padding: 20px 6px; text-align: center; color: var(--muted); font: 700 13px/1.4 var(--font-body); }
+
+/* ---------- phones: library becomes a bottom tray ---------- */
+@media (max-width: 720px) {
+  #mergeApp { padding: 6px 6px 8px; gap: 6px; }
+  #mergeMain { flex-direction: column; gap: 6px; }
+  #mergeLib { width: auto; height: 38dvh; padding: 8px; }
+  #mergeLibHead { flex-direction: row; }
+  #mergeSearch { flex: 1; min-width: 0; }
+  #mergeSort { flex: none; }
+  #mergeSort button { flex: none; padding: 6px 7px; }
+  #mergeGrid { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); }
+  .mLibItem .mDot { width: 40px; height: 40px; }
+  .mDot { width: 46px; height: 46px; }
+  #mergeTools { right: 8px; bottom: 8px; }
+}
