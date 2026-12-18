@@ -26,7 +26,7 @@
   const LIB_KEY = "cm_merge_lib";
   const BOARD_KEY = "cm_merge_board";
   const HIT_R = 46;
-  const LIB_GRAB_R = 0.34; // grab radius as a share of the dollop width
+  const LIB_GRAB_R = 0.34; // touch grab radius as a share of the dollop width (mouse: whole dollop)
   const HOLD_MS = 170;
 
   const PAINTS = BASE_PAINTS.map((p) => {
@@ -416,7 +416,7 @@
       // only the core of the paint dollop picks a color up; labels and gaps scroll the list
       const blob = libEl.querySelector(".mBlob");
       const r = blob.getBoundingClientRect();
-      const grab = r.width * LIB_GRAB_R;
+      const grab = r.width * (touch ? LIB_GRAB_R : 0.5);
       if (Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)) > grab) return;
       const it = lib.find((o) => o.key === libEl.dataset.key);
       if (!it) return;
