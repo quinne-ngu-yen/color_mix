@@ -11,10 +11,12 @@
     hex2rgb,
     toHex,
     rgbToAbsorbance,
-    rgbToLab,
     mixColors,
     nameOf,
     hueKey,
+    blobURL,
+    lightPx,
+    rng,
     store,
     resolveInitialLang,
     esc
@@ -161,9 +163,9 @@
     toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1600);
   }
 
+  /* Paint dollop rendered by the shared engine (same impasto blob as the Mix jars). */
   function dollop(hex) {
-    const light = rgbToLab(hex2rgb(hex))[0] > 82;
-    return `<span class="mDot${light ? " lt" : ""}" style="--c:${hex}"></span>`;
+    return `<img class="mBlob" alt="" draggable="false" src="${blobURL({ hex, rgb: hex2rgb(hex) })}">`;
   }
 
   function itemHtml(rec, hex) {
@@ -259,12 +261,122 @@
     setTimeout(() => b.remove(), 650);
   }
 
+
+  /* ---------- knife smear (vệt dao) ----------
+     When two colors merge, a palette knife drags them into one curved streak.
+     The streak is a height field (body + raised knife edges + bristle-like
+     striations) shaded with the engine's lightPx, the same lighting as the
+     mixing dish. Colors start split, marble into bands, then settle to the mix. */
+  const SMEAR_PX = 168;
+  function smoothstep(a, b, x) {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  }
+  function renderSmear(ctx, A, B, M, t, seed) {
+    const W = SMEAR_PX;
+    const im = ctx.createImageData(W, W);
+    const D = im.data;
+    const R = rng(seed);
+    const tilt = (R() - 0.5) * 1.2;
+    const phase = R() * 6.28;
+    const ease = 1 - Math.pow(1 - t, 3);
+    const L = 0.35 + 1.25 * ease;
+    const R0 = W * 0.52;
+    const cx = W / 2 + Math.sin(tilt) * R0;
+    const cy = W / 2 + Math.cos(tilt) * R0;
+    const half = L / 2;
+    const thick = W * (0.2 - 0.05 * ease);
+    const mixK = Math.pow(smoothstep(0.25, 1, t), 1.4);
+    const bandK = smoothstep(0, 0.45, t);
+    const hgt = new Float32Array(W * W);
+    const al = new Float32Array(W * W);
+    const cr = new Float32Array(W * W * 3);
+    for (let y = 0; y < W; y++) {
+      for (let x = 0; x < W; x++) {
+        const dx = x + 0.5 - cx;
+        const dy = y + 0.5 - cy;
+        const r = Math.hypot(dx, dy);
+        const phi = Math.atan2(dx, -dy) + tilt;
+        if (phi < -half - 0.2 || phi > half + 0.2) continue;
+        const u = (phi + half) / L;
+        const taper = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u * 2 - 1), 3)), 0.5) * (1.12 - 0.3 * u);
+        const w = thick * taper;
+        if (w <= 0.5) continue;
+        const d = (r - R0) / w;
+        const ad = Math.abs(d);
+        if (ad > 1.06) continue;
+        const i = y * W + x;
+        al[i] = Math.min(1, Math.max(0, (1.04 - ad) * w / 1.4 + 0.3)) * smoothstep(-0.02, 0.05, u) * smoothstep(1.02, 0.94, u);
+        let h = Math.pow(Math.max(0, 1 - ad * ad), 0.6) * 0.42;
+        const e = (ad - 0.84) / 0.13;
+        h += 0.2 * Math.exp(-e * e);
+        h += 0.008 * Math.sin(d * 19 + Math.sin(u * 5 + phase) * 1.2) * (1 - ad);
+        h += 0.06 * Math.exp(-Math.pow((u - 0.97) / 0.05, 2));
+        hgt[i] = h;
+        const split = smoothstep(0.42, 0.58, u + d * 0.08);
+        const marble = 0.5 + 0.5 * Math.sin((d * 1.15 + 0.22 * Math.sin(u * 4.5 + phase) + 0.12 * Math.sin(u * 11 - phase)) * 6.283 + phase);
+        const band = split + (marble - split) * bandK;
+        for (let c = 0; c < 3; c++) {
+          const ab = A[c] + (B[c] - A[c]) * band;
+          cr[i * 3 + c] = ab + (M[c] - ab) * mixK;
+        }
+      }
+    }
+    const K = W * 0.42;
+    for (let y = 1; y < W - 1; y++) {
+      for (let x = 1; x < W - 1; x++) {
+        const i = y * W + x;
+        if (al[i] <= 0) continue;
+        const sh = lightPx(cr[i * 3], cr[i * 3 + 1], cr[i * 3 + 2], (hgt[i - 1] - hgt[i + 1]) * K, (hgt[i - W] - hgt[i + W]) * K);
+        const o = i * 4;
+        D[o] = sh[0] * 255;
+        D[o + 1] = sh[1] * 255;
+        D[o + 2] = sh[2] * 255;
+        D[o + 3] = al[i] * 255;
+      }
+    }
+    ctx.putImageData(im, 0, 0);
+  }
+
+  function playSmear(x, y, recA, recB, merged, onDone) {
+    const A = recipeRgb(recA);
+    const B = recipeRgb(recB);
+    const M = recipeRgb(merged);
+    const c = document.createElement("canvas");
+    c.className = "mSmear";
+    c.width = c.height = SMEAR_PX;
+    c.style.left = x + "px";
+    c.style.top = y + "px";
+    board.appendChild(c);
+    const ctx = c.getContext("2d");
+    const seed = (Math.random() * 1e9) >>> 0;
+    const DUR = 620;
+    const t0 = performance.now();
+    let done = false;
+    function frame(now) {
+      const t = Math.min(1, (now - t0) / DUR);
+      renderSmear(ctx, A, B, M, t, seed);
+      if (t > 0.78 && !done) { done = true; onDone(); }
+      if (t < 1) requestAnimationFrame(frame);
+      else {
+        c.classList.add("out");
+        setTimeout(() => c.remove(), 260);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
   function doMerge(recA, target) {
     const merged = mergeRecipes(recA, target.rec);
     const { x, y } = target;
+    const recB = target.rec;
     removeInst(target, false);
-    const it = addInst(merged, x, y, "pop");
-    burst(x, y, it.hex);
+    const it = addInst(merged, x, y, "await");
+    playSmear(x, y, recA, recB, merged, () => {
+      it.el.classList.remove("await");
+      it.el.classList.add("pop");
+      burst(x, y, it.hex);
+    });
     const key = libKeyOf(merged);
     const exists = lib.find((o) => o.key === key);
     if (!exists) {
@@ -276,7 +388,7 @@
       toast(T.newColor(colorName(merged)));
     } else {
       flashLib(key);
-      if (key === libKeyOf(recA) && merged.every((v, i) => v === target.rec[i])) toast(T.same);
+      if (key === libKeyOf(recA) && merged.every((v, i) => v === recB[i])) toast(T.same);
     }
     saveBoard();
   }

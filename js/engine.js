@@ -437,6 +437,7 @@
     SH[0] = r * diff + gl;
     SH[1] = g * diff + gl;
     SH[2] = b * diff + gl;
+    return SH;
   }
   function createRenderer(canvas, wrapEl2, boxEl2, field2) {
     const ctx = canvas.getContext("2d");
