@@ -665,5 +665,32 @@ test("bayesianScore rewards high-volume consistent players and penalizes low-acc
   assert.equal(CM.bayesianScore(90, 0), null);
 });
 
+
+test("Merge mode mixes exactly like Match (drop counts add, no reducing)", () => {
+  const ctx = createSandbox();
+  const CM = loadScripts(ctx, ["js/config.js", "js/data-colors.js", "js/data-i18n.js", "js/core.js", "js/match-data.js", "js/match-logic.js", "js/merge.js"]);
+  const orig9 = buildOrig9(CM);
+  const N = orig9.length;
+  const drops = (pairs) => { const r = new Array(N).fill(0); for (const [i, c] of pairs) r[i] = c; return r; };
+  // pot of 2 + 2 drops, then pour in 1 drop of a third paint
+  const pot = CM.mergeRecipes(drops([[0, 1], [1, 1]]), drops([[0, 1], [1, 1]]));
+  assert.deepEqual(pot, drops([[0, 2], [1, 2]]), "drop amounts must not be reduced");
+  const merged = CM.mergeRecipes(pot, drops([[2, 1]]));
+  const matchRgb = CM.mixColors({ 0: 2, 1: 2, 2: 1 }, orig9);
+  assert.equal(CM.toHex(CM.recipeRgb(merged)), CM.toHex(matchRgb));
+  assert.equal(CM.scoreOf(matchRgb, CM.recipeRgb(merged)).pct, 100);
+  // reducing to 1:1:1 (old behaviour) gives a different color, so weight matters
+  assert.notEqual(CM.toHex(CM.recipeRgb(merged)), CM.toHex(CM.mixColors({ 0: 1, 1: 1, 2: 1 }, orig9)));
+  // Match's "half" step keeps fractional drops and the same color
+  const halved = CM.normalizeRecipe(merged.map((v) => v * 0.5));
+  assert.equal(CM.toHex(CM.recipeRgb(halved)), CM.toHex(matchRgb));
+  // big pots stay exact (no cap/rounding)
+  let big = drops([[3, 1]]);
+  for (let k = 0; k < 60; k++) big = CM.mergeRecipes(big, k % 3 ? drops([[3, 1]]) : drops([[5, 1]]));
+  const total = big.reduce((a, b) => a + b, 0);
+  assert.equal(total, 61);
+  assert.equal(CM.toHex(CM.recipeRgb(big)), CM.toHex(CM.mixColors({ 3: big[3], 5: big[5] }, orig9)));
+});
+
 console.log(`\nSummary: ${passed} passed, ${failed} failed\n`);
 process.exit(failed ? 1 : 0);

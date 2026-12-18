@@ -23,7 +23,6 @@
   } = CM;
 
   const N = BASE_PAINTS.length;
-  const MAX_DROPS = 48;
   const LIB_KEY = "cm_merge_lib";
   const BOARD_KEY = "cm_merge_board";
   const HIT_R = 46;
@@ -33,29 +32,31 @@
     return { ...p, rgb, abs: rgbToAbsorbance(rgb) };
   });
 
-  /* ---------- pure helpers (exported for tests) ---------- */
-  function gcd(a, b) { while (b) [a, b] = [b, a % b]; return a; }
-
+  /* ---------- pure helpers (exported for tests) ----------
+     Same mixing model as the Match tab: a color is a pot of paint drops
+     (counts per jar, fractional after a "half" step), mixed with mixColors.
+     Merging pours one pot into the other, so drop amounts add up exactly,
+     with no rounding or reducing: a blob made of 4 drops weighs 4 drops. */
   function normalizeRecipe(rec) {
-    let r = rec.map((v) => Math.max(0, Math.round(v || 0)));
-    let total = r.reduce((s, v) => s + v, 0);
-    if (!total) return null;
-    if (total > MAX_DROPS) {
-      const k = MAX_DROPS / total;
-      r = r.map((v) => (v ? Math.max(1, Math.round(v * k)) : 0));
-    }
-    const g = r.reduce((s, v) => (v ? gcd(s, v) : s), 0) || 1;
-    return r.map((v) => v / g);
+    const r = rec.map((v) => {
+      const n = Number(v);
+      return Number.isFinite(n) && n > 0 ? Math.round(n * 1e6) / 1e6 : 0;
+    });
+    return r.some((v) => v > 0) ? r : null;
   }
 
   function mergeRecipes(a, b) {
     return normalizeRecipe(a.map((v, i) => v + (b[i] || 0)));
   }
 
-  function recipeRgb(rec) {
+  function recipeCounts(rec) {
     const counts = {};
     rec.forEach((c, i) => { if (c) counts[i] = c; });
-    return mixColors(counts, PAINTS);
+    return counts;
+  }
+
+  function recipeRgb(rec) {
+    return mixColors(recipeCounts(rec), PAINTS);
   }
 
   function baseRecipe(i) {
@@ -71,7 +72,7 @@
     return nameOf(recipeRgb(rec)).base.toLowerCase();
   }
 
-  Object.assign(CM, { normalizeRecipe, mergeRecipes, recipeRgb, libKeyOf, MERGE_MAX_DROPS: MAX_DROPS });
+  Object.assign(CM, { normalizeRecipe, mergeRecipes, recipeCounts, recipeRgb, libKeyOf });
 
   const board = typeof document !== "undefined" && document.getElementById("mergeBoard");
   if (!board) return;

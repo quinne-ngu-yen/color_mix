@@ -444,3 +444,9 @@ Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hi�
 - Phạm vi và thay đổi thực tế — theo yêu cầu người dùng, xóa `burst` trong [js/merge.js](./js/merge.js) và `.mSpark` / `@keyframes mSpark` trong [css/merge.css](./css/merge.css); giữ hiệu ứng giọt dính – xoáy – nảy. Tăng `?v=20261218q`.
 - Kiểm tra — `node test.js` 14/14; Chrome headless gộp Vàng + Coban, không còn `.mSpark`, 0 lỗi JavaScript.
 - Bàn giao — Đã hoàn tất.
+
+**2026-12-18 12:55 UTC+7 · Claude (claude.ai) · Đã xong · Gộp màu dùng đúng logic pha của Match (giữ số giọt thật)**
+
+- Phạm vi và thay đổi thực tế — [js/merge.js](./js/merge.js): mỗi màu là một "nồi" số giọt theo lọ như `state.counts` của Match; gộp = đổ nồi này vào nồi kia, cộng đúng số giọt (cho phép số lẻ như sau bước Bỏ một nửa), trộn bằng `mixColors` với cùng bộ `BASE_PAINTS`. Đã bỏ rút gọn ƯCLN và trần 48 giọt (trước đó cục 2+2 giọt bị coi như 1+1 khi gộp tiếp, làm lệch màu so với Match). Thêm `recipeCounts`. Tăng `?v=20261218r`.
+- Kiểm tra — [test.js](./test.js) thêm test "Merge mode mixes exactly like Match": 2+2 giọt + 1 giọt cho cùng HEX với `mixColors({0:2,1:2,2:1})`, `scoreOf` = 100%, khác bản rút gọn 1:1:1; nhân 0,5 giữ màu; 61 giọt không bị làm tròn. `node test.js` 15/15. Chrome headless gộp màu 0 lỗi JavaScript.
+- Bàn giao — Đã hoàn tất.
