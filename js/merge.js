@@ -26,6 +26,8 @@
   const LIB_KEY = "cm_merge_lib";
   const BOARD_KEY = "cm_merge_board";
   const HIT_R = 46;
+  const LIB_GRAB_R = 0.34; // grab radius as a share of the dollop width
+  const HOLD_MS = 170;
 
   const PAINTS = BASE_PAINTS.map((p) => {
     const rgb = hex2rgb(p.hex);
@@ -408,9 +410,14 @@
     const libEl = e.target.closest(".mLibItem");
     const instEl = e.target.closest(".mInst");
     if (!libEl && !instEl) return;
-    e.preventDefault();
+    const touch = e.pointerType && e.pointerType !== "mouse";
     let src;
     if (libEl) {
+      // only the core of the paint dollop picks a color up; labels and gaps scroll the list
+      const blob = libEl.querySelector(".mBlob");
+      const r = blob.getBoundingClientRect();
+      const grab = r.width * LIB_GRAB_R;
+      if (Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)) > grab) return;
       const it = lib.find((o) => o.key === libEl.dataset.key);
       if (!it) return;
       src = { kind: "lib", rec: it.rec, hex: it.hex, el: libEl };
@@ -419,7 +426,18 @@
       if (!it) return;
       src = { kind: "inst", inst: it, rec: it.rec, hex: it.hex };
     }
-    drag = { src, sx: e.clientX, sy: e.clientY, t0: performance.now(), moved: false, ghost: null, target: null, pid: e.pointerId };
+    // with touch, a library color must be held briefly before it lifts, so a swipe still scrolls
+    const armed = !(libEl && touch);
+    if (armed) e.preventDefault();
+    drag = { src, sx: e.clientX, sy: e.clientY, t0: performance.now(), moved: false, ghost: null, target: null, pid: e.pointerId, armed, armTimer: 0 };
+    if (!armed) {
+      drag.armTimer = setTimeout(() => {
+        if (!drag || drag.moved || drag.src !== src) return;
+        drag.armed = true;
+        libEl.classList.add("armed");
+        if (navigator.vibrate) navigator.vibrate(8);
+      }, HOLD_MS);
+    }
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onCancel);
@@ -428,7 +446,13 @@
   function onMove(e) {
     if (!drag || e.pointerId !== drag.pid) return;
     if (!drag.moved) {
-      if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
+      const dist = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy);
+      if (!drag.armed) {
+        // finger moved before the hold finished: it is a scroll, let the list move
+        if (dist > 8) endDrag();
+        return;
+      }
+      if (dist < 6) return;
       drag.moved = true;
       if (drag.src.kind === "inst") drag.src.inst.el.classList.add("lifted");
       drag.ghost = makeGhost(drag.src.rec, drag.src.hex, e.clientX, e.clientY);
@@ -446,6 +470,8 @@
     window.removeEventListener("pointermove", onMove);
     window.removeEventListener("pointerup", onUp);
     window.removeEventListener("pointercancel", onCancel);
+    clearTimeout(drag.armTimer);
+    if (drag.src.el) drag.src.el.classList.remove("armed");
     if (drag.ghost) drag.ghost.remove();
     if (drag.target) drag.target.el.classList.remove("target");
     if (drag.src.kind === "inst") drag.src.inst.el.classList.remove("lifted");
@@ -561,6 +587,8 @@
   }
 
   document.addEventListener("pointerdown", onDown);
+  // once a held color is lifted, stop the list from scrolling under the finger
+  document.addEventListener("touchmove", (e) => { if (drag && drag.armed && drag.src.kind === "lib") e.preventDefault(); }, { passive: false });
   document.getElementById("mergeClear").addEventListener("click", clearBoard);
   document.getElementById("mergeTidy").addEventListener("click", tidyBoard);
   document.getElementById("mergeQ").addEventListener("input", (e) => {

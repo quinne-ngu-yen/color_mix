@@ -49,7 +49,7 @@ body.cm-loading #mergeApp { visibility: hidden; }
   pointer-events: none; -webkit-user-drag: none;
   filter: drop-shadow(0 3px 3px rgba(40,30,20,.18));
 }
-.mLibItem .mBlob { width: 54px; height: 54px; }
+.mLibItem .mBlob { width: 54px; height: 54px; pointer-events: auto; }
 .mInst.target .mBlob { filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 5px var(--accent)) drop-shadow(0 6px 8px rgba(40,30,20,.25)); }
 .mInst.await { opacity: 0; }
 .mSmear {
@@ -133,10 +133,18 @@ body.cm-loading #mergeApp { visibility: hidden; }
 .mLibItem {
   display: flex; flex-direction: column; align-items: center;
   padding: 8px 2px 6px; border-radius: 12px;
-  cursor: grab; touch-action: none;
+  touch-action: pan-y;
 }
+.mLibItem .mBlob { cursor: grab; transition: transform .15s; }
+.mLibItem.armed .mBlob { transform: scale(1.14); }
 .mLibItem:hover { background: #fff; }
-.mLibItem .mEmpty { grid-column: 1 / -1; padding: 20px 6px; text-align: center; color: var(--muted); font: 700 13px/1.4 var(--font-body); }
+.mLibItem .mName { max-width: 76px; }
+.mLibItem.flash { animation: mFlash 1.1s ease-out; }
+@keyframes mFlash {
+  0%, 30% { background: var(--accent-top); }
+  100% { background: transparent; }
+}
+.mEmpty { grid-column: 1 / -1; padding: 20px 6px; text-align: center; color: var(--muted); font: 700 13px/1.4 var(--font-body); }
 
 /* ---------- phones: library becomes a bottom tray ---------- */
 @media (max-width: 720px) {

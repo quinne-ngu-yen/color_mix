@@ -450,3 +450,9 @@ Cả hai agent dùng file này làm báo cáo chung. Đọc **Trạng thái hi�
 - Phạm vi và thay đổi thực tế — [js/merge.js](./js/merge.js): mỗi màu là một "nồi" số giọt theo lọ như `state.counts` của Match; gộp = đổ nồi này vào nồi kia, cộng đúng số giọt (cho phép số lẻ như sau bước Bỏ một nửa), trộn bằng `mixColors` với cùng bộ `BASE_PAINTS`. Đã bỏ rút gọn ƯCLN và trần 48 giọt (trước đó cục 2+2 giọt bị coi như 1+1 khi gộp tiếp, làm lệch màu so với Match). Thêm `recipeCounts`. Tăng `?v=20261218r`.
 - Kiểm tra — [test.js](./test.js) thêm test "Merge mode mixes exactly like Match": 2+2 giọt + 1 giọt cho cùng HEX với `mixColors({0:2,1:2,2:1})`, `scoreOf` = 100%, khác bản rút gọn 1:1:1; nhân 0,5 giữ màu; 61 giọt không bị làm tròn. `node test.js` 15/15. Chrome headless gộp màu 0 lỗi JavaScript.
 - Bàn giao — Đã hoàn tất.
+
+**2026-12-18 13:00 UTC+7 · Claude (claude.ai) · Đã xong · Cuộn được thư viện màu trên điện thoại**
+
+- Phạm vi và thay đổi thực tế — [js/merge.js](./js/merge.js): ở thư viện chỉ vùng tròn bán kính `LIB_GRAB_R = 0.34` × bề rộng cục sơn mới cầm được màu; tên màu và khoảng trống để cuộn. Với cảm ứng, phải giữ `HOLD_MS = 170` ms (cục sơn phóng to `.armed`, rung nhẹ) mới nhấc màu; nếu ngón tay di chuyển > 8 px trước đó thì coi là cuộn. Sau khi nhấc, chặn `touchmove` để danh sách không cuộn theo. Chuột vẫn kéo ngay. [css/merge.css](./css/merge.css): `.mLibItem { touch-action: pan-y }`, `.mLibItem.armed`; khôi phục `.mLibItem .mName`, `.mLibItem.flash` và `@keyframes mFlash` bị lỡ xóa ở lượt 12:35. Tăng `?v=20261218s`.
+- Kiểm tra — Chrome headless có cảm ứng (CDP `Input.dispatchTouchEvent`, 390×800): vuốt trên cục sơn cuộn danh sách 0 → 81 px, không thêm màu; giữ 260 ms rồi kéo lên bàn thêm 1 màu, danh sách không cuộn; chạm tên màu không thêm; chạm nhanh cục sơn thêm màu. Kéo bằng chuột vẫn gộp đúng. `node test.js` 15/15, 0 lỗi JavaScript.
+- Bàn giao — Đã hoàn tất.
